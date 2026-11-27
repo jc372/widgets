@@ -1,0 +1,5 @@
+dist/
+*.plasmoid
+.env
+.env.*
+*.swp

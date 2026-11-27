@@ -1,0 +1,6 @@
+These files are copied unmodified from Omarchy (https://github.com/omacom/omarchy),
+commit 65d3982b3c435351d7d013674165c7c14b530226, by scripts/vendor-omarchy.sh.
+
+Omarchy is Copyright (c) David Heinemeier Hansson and its contributors, and is
+released under the MIT License; see LICENSE in this directory. Thank you to the
+Omarchy project for the agent usage collectors and account scripts used here.

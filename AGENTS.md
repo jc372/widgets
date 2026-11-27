@@ -19,11 +19,16 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 
 ## Project rules
 
-- **Omarchy is the source of truth.** Read data that Omarchy's scripts write and act through Omarchy's commands
-  (`omarchy-agent*`, `omarchy-default-agent`, `omarchy-launch-*`). Don't parse provider credentials or call
-  provider APIs yourself. When behaviour should match Omarchy, read its shell plugin in
-  `/usr/share/omarchy/shell/plugins/<name>/` (README, Panel.qml) and follow it.
-- **Don't redistribute Omarchy assets.** Load icons from `/usr/share/omarchy/...` at runtime.
+- **Omarchy's scripts do the work.** Read the data they write and act through their commands. Don't parse
+  provider credentials or call provider APIs yourself. When behaviour should match Omarchy, read its shell plugin
+  (`/usr/share/omarchy/shell/plugins/<name>/`, or upstream) and follow it.
+- **Two modes, one widget.** `contents/code/env.sh` picks `omarchy` (the machine's install) or `kde` (the bundled
+  copy in `vendor/omarchy` plus the stand-ins in `vendor/kde-bin`). Every Omarchy command in the QML goes
+  through `code/run.sh`. Test both modes; `AGENTS_MODE=kde` forces KDE mode.
+- **Never edit `vendor/omarchy/` by hand.** Update it with `scripts/vendor-omarchy.sh <commit>` and keep its
+  LICENSE, NOTICE and COMMIT. KDE behaviour goes in `vendor/kde-bin/` (ours) or the widget itself.
+- **KDE mode stays minimal:** plain Plasma and freedesktop tools (`notify-send`, `xdg-open`, the default
+  terminal, `upower`, `powerprofilesctl`). No Omarchy theming. Hide features that only make sense on Omarchy.
 - **Unofficial:** don't use Omarchy's logo or present the widgets as Omarchy's own.
 - **Destructive actions confirm in the UI first** (sign-out/remove).
 - **Shell quoting:** commands pass through the Plasma5Support `executable` engine (`sh -c`) and often through
@@ -43,7 +48,12 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 - `plasmoids/<name>/contents/code/*.sh` — helpers the widget runs (e.g. `agents/contents/code/state.sh` gathers
   records, default agent, add-check and desktop apps as one JSON)
 - `plasmoids/power/contents/code/state.sh` — battery, profiles, system stats and UPower history as one JSON
-- `scripts/` — install, check, package
+- `plasmoids/agents/contents/code/env.sh`, `run.sh` — the omarchy/kde mode switch
+- `plasmoids/agents/contents/vendor/omarchy/` — Omarchy's agent scripts, copied by `scripts/vendor-omarchy.sh`
+- `plasmoids/agents/contents/vendor/kde-bin/` — our stand-ins for Omarchy desktop helpers
+- `plasmoids/power/contents/code/profile.sh`, `paths.sh` — set and remember per-source profiles
+- `docs/TESTING.md` — the manual test checklist
+- `scripts/` — install, check, package, vendor
 - `dist/` — built packages (gitignored)
 
 ## Tools
@@ -51,7 +61,8 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 | Tool | Last used | Env var for its path | Notes |
 |---|---|---|---|
 | Plasma (plasmashell, plasmawindowed, kpackagetool6) | 6.8.0 | — | on PATH |
-| Omarchy agent scripts | Omarchy as of 2026-11 | — | `/usr/bin/omarchy-*` |
+| Omarchy agent scripts | upstream `65d3982` (2026-11-24) | — | system `/usr/bin/omarchy-*`, or bundled |
+| python3 | 3.11+ | — | the bundled collectors |
 | jq, zip | system | — | on PATH |
 
 ## Tool settings
@@ -64,6 +75,7 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 | Widget config `autoSwitch` (power) | true | off if Plasma's Energy Saving settings should set profiles on plug/unplug |
 | Widget config `historyHours`, `graph` (power) | 1, `rate` | graph window and kind; set from the popup |
 | `XDG_DATA_HOME` | `~/.local/share` | where `install.sh` installs widgets |
+| `AGENTS_MODE` | auto | set to `kde` to force the bundled scripts on an Omarchy machine |
 
 Per-machine values (paths, URLs) are set on each machine and never committed.
 

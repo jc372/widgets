@@ -4,7 +4,8 @@
 #   default  the default coding agent (omarchy-default-agent)
 #   checks   per provider: first | additional (omarchy-agent-account-add --check)
 #   apps     provider -> desktop entry id, for installed desktop apps
-dir="$HOME/.local/state/omarchy/agents/usage"
+source "$(dirname "$0")/env.sh"
+dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/agents/usage"
 records=$(jq -cs '[.[] | select(.ready == true)]' "$dir"/*.json 2>/dev/null || echo '[]')
 default=$(omarchy-default-agent 2>/dev/null)
 checks=$(omarchy-agent-account-add --check 2>/dev/null | jq -Rn '[inputs | split(" ") | {(.[0]): .[1]}] | add // {}')
@@ -27,4 +28,5 @@ for p in "${!app[@]}"; do
 done
 
 jq -cn --argjson records "$records" --arg default "$default" --argjson checks "${checks:-{\}}" --argjson apps "$apps" \
-  '{records: $records, default: $default, checks: $checks, apps: $apps}'
+  --arg mode "$AGENTS_MODE" --arg assets "$AGENTS_ASSETS" \
+  '{records: $records, default: $default, checks: $checks, apps: $apps, mode: $mode, assets: $assets}'

@@ -4,9 +4,15 @@ KDE Plasma 6 widgets for running Plasma alongside [Omarchy](https://omarchy.org)
 Omarchy desktop features into Plasma by calling Omarchy's own scripts, so both desktops show the same data and
 change the same settings.
 
-This is an unofficial community project. It is not made or endorsed by the Omarchy project. The widgets need an
-Omarchy install: the scripts they call (`omarchy-agent*`, `omarchy-default-agent`, `omarchy-launch-*`) and the
-agent marks under `/usr/share/omarchy/` come from it.
+They work on any KDE Plasma 6 machine, x86 or ARM: Arch, CachyOS, Fedora/Bazzite and so on.
+
+- **With Omarchy installed**, they use the machine's own Omarchy scripts, so Omarchy and Plasma share one set of
+  data and settings.
+- **Without Omarchy** ("KDE mode"), Agents runs a bundled copy of Omarchy's agent usage and account scripts, with
+  small KDE replacements for Omarchy's desktop helpers. Power reads `upower`, `powerprofilesctl` and `/proc`
+  directly. Omarchy-only extras, such as making Omarchy themes and plugins, are hidden.
+
+This is an unofficial community project. It is not made or endorsed by the Omarchy project.
 
 ## Widgets
 
@@ -30,8 +36,9 @@ and the rest Omarchy supports), modelled on Omarchy's Agents bar panel.
 It draws the records that command writes to `~/.local/state/omarchy/agents/usage/`. The widget keeps no data of its
 own except which agents you've hidden.
 
-**Requirements:** Plasma 6, Omarchy, `jq`, a Nerd Font for the panel glyph (Omarchy ships JetBrainsMono Nerd Font)
-and `gtk-launch` for desktop apps.
+**Requirements:** Plasma 6, `jq`, `python3` (3.11 or newer) and `notify-send`. `gtk-launch` is needed for the
+desktop-app button. Without Omarchy you also need the agent CLIs you use (`claude`, `codex`, ...). The panel uses
+JetBrainsMono Nerd Font's robot glyph when that font is installed, and the widget's own icon otherwise.
 
 ### Power
 
@@ -72,8 +79,23 @@ To remove one: `kpackagetool6 -t Plasma/Applet -r com.github.jc372.<widget>` (e.
     scripts/install.sh --link     # symlink the repo into Plasma, so edits go live after a shell restart
     scripts/check.sh              # each widget loads without QML errors (needs a Plasma session)
     scripts/package.sh            # dist/<widget>-<version>.plasmoid for a release
+    scripts/vendor-omarchy.sh     # refresh the bundled Omarchy agent scripts (pinned commit)
+    AGENTS_MODE=kde ...           # force KDE mode on an Omarchy machine, for testing
+
+## Hiding Plasma's own battery icon
+
+Power replaces Plasma's Power and Battery tray entry. To hide that entry, right-click the tray arrow →
+Configure System Tray → Entries → Power and Battery → Disabled. Plasma's brightness control is a separate entry and
+stays.
+
+## Credits
+
+The Agents widget is built on [Omarchy](https://github.com/omacom/omarchy)'s agent usage collectors, account
+scripts and agent marks, by David Heinemeier Hansson and the Omarchy contributors, under the MIT License. Copies of
+those files are in `plasmoids/agents/contents/vendor/omarchy/`, unmodified, with Omarchy's `LICENSE` and a
+`NOTICE` that names the upstream commit. `scripts/vendor-omarchy.sh [commit]` updates them. The Power widget follows
+the design of Omarchy's power panel and uses its battery glyphs (Nerd Font code points). Thank you, Omarchy.
 
 ## License
 
-MIT, see `LICENSE`. The agent marks are drawn from the user's Omarchy install at runtime and are not
-redistributed here.
+MIT, see `LICENSE`. The bundled Omarchy files keep their own MIT license and notice.

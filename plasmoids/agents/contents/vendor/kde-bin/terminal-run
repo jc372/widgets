@@ -1,0 +1,15 @@
+#!/bin/bash
+# terminal-run <command> [args...]: run a command in the desktop's terminal.
+# Prefers xdg-terminal-exec (the freedesktop default-terminal spec), then Konsole,
+# then other common terminals.
+if command -v xdg-terminal-exec >/dev/null; then exec setsid xdg-terminal-exec "$@"; fi
+for t in konsole foot kitty alacritty ghostty wezterm gnome-terminal xterm; do
+  command -v "$t" >/dev/null || continue
+  case $t in
+    gnome-terminal) exec setsid gnome-terminal -- "$@" ;;
+    wezterm) exec setsid wezterm start -- "$@" ;;
+    *) exec setsid "$t" -e "$@" ;;
+  esac
+done
+echo "terminal-run: no terminal found" >&2
+exit 1

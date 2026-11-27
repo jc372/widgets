@@ -1,0 +1,12 @@
+#!/bin/bash
+# omarchy-default-agent [--select|--installed] [agent]: the default coding agent.
+# The same file as Omarchy's (~/.config/omarchy/defaults/agent), without Omarchy's installers.
+file="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/defaults/agent"
+case ${1:-} in
+  "") [[ -r $file ]] && read -r agent <"$file" && [[ -n $agent ]] && echo "$agent"; exit 0 ;;
+  --installed) command -v "${2:?}" >/dev/null; exit ;;
+  --select) shift ;;
+esac
+agent=${1:?Usage: omarchy-default-agent [--select] <agent>}
+mkdir -p "$(dirname "$file")"
+echo "$agent" >"$file"

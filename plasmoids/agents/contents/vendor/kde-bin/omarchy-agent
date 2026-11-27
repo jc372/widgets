@@ -1,0 +1,18 @@
+#!/bin/bash
+# omarchy-agent [--agent <harness>|--provider <id>] [--app-id=<id>] [--pick]
+# Opens a coding agent in the terminal: the named harness, OpenCode for a key provider,
+# or the default agent.
+agent="" provider=""
+while (($#)); do
+  case $1 in
+    --agent) agent=$2; shift 2 ;;
+    --provider) provider=$2; shift 2 ;;
+    --app-id=*|--pick|--inline) shift ;;
+    *) shift ;;
+  esac
+done
+[[ -n $provider ]] && agent=opencode
+[[ -n $agent ]] || agent=$("$(dirname "$0")/omarchy-default-agent")
+[[ -n $agent ]] || { notify-send -a Agents "No default agent" "Star an agent in the Agents widget first."; exit 1; }
+command -v "$agent" >/dev/null || { notify-send -a Agents "$agent is not installed" "Install its CLI, then try again."; exit 1; }
+exec "$(dirname "$0")/terminal-run" "$agent"

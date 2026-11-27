@@ -1,9 +1,9 @@
 // Power: battery, power draw and power profiles for Plasma on an Omarchy machine.
-//  - Readings come from Omarchy's scripts (omarchy-battery-status, omarchy-powerprofiles-list,
-//    omarchy-system-stats); the draw and charge graphs from UPower's own history.
-//  - Profiles are set with omarchy-powerprofiles-set <ac|battery> <profile>, so Omarchy remembers
-//    one per power source; when the source changes the widget applies the remembered one,
-//    as Omarchy's shell does under Hyprland.
+//  - Readings come from Omarchy's scripts when the machine has Omarchy, else from upower,
+//    powerprofilesctl and /proc (code/state.sh); the graphs from UPower's own history.
+//  - Profiles are set with code/profile.sh <ac|battery> <profile>, which remembers one per
+//    power source (in Omarchy's place when Omarchy is installed); when the source changes the
+//    widget applies the remembered one, as Omarchy's shell does under Hyprland.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -18,6 +18,8 @@ PlasmoidItem {
 
     readonly property string stateScript: "'" + Qt.resolvedUrl("../code/state.sh").toString().replace("file://", "") + "'"
     readonly property string stateCmd: stateScript + " " + Plasmoid.configuration.historyHours
+    readonly property string profileSh: "'" + Qt.resolvedUrl("../code/profile.sh").toString().replace("file://", "") + "'"
+    readonly property bool hasNerdFont: Qt.fontFamilies().indexOf("JetBrainsMono Nerd Font") >= 0
     readonly property string sourceCmd: "busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery"
 
     property var s: ({ battery: {}, profiles: [], saved: {}, system: {}, onBattery: false, rate: [], charge: [] })
@@ -61,6 +63,11 @@ PlasmoidItem {
         if (batState === "fully-charged") return "\u{F0085}"
         return s.onBattery ? normal[i] : charging[i]
     }
+    function breezeIcon() {
+        if (!present) return "battery-missing"
+        var level = ("00" + Math.round(fraction * 10) * 10).slice(-3)
+        return "battery-" + level + (!s.onBattery && batState !== "fully-charged" && !thresholdActive ? "-charging" : "")
+    }
     function profileLabel(p) {
         return p === "power-saver" ? i18n("Power Saver") : p === "balanced" ? i18n("Balanced")
              : p === "performance" ? i18n("Performance") : p
@@ -70,7 +77,7 @@ PlasmoidItem {
     }
     function setProfile(p) {
         if (p === activeProfile) return
-        run("omarchy-powerprofiles-set " + (s.onBattery ? "battery" : "ac") + " " + sq(p))
+        run(profileSh + " " + (s.onBattery ? "battery" : "ac") + " " + sq(p))
     }
     function lowColor() {
         return fraction <= 0.1 && s.onBattery ? Kirigami.Theme.negativeTextColor
@@ -97,7 +104,7 @@ PlasmoidItem {
             } else if (source === root.sourceCmd) {
                 var onBattery = String(data.stdout).trim() === "b true"
                 if (root.lastOnBattery !== undefined && onBattery !== root.lastOnBattery && Plasmoid.configuration.autoSwitch)
-                    root.run("omarchy-powerprofiles-set " + (onBattery ? "battery" : "ac"))
+                    root.run(root.profileSh + " " + (onBattery ? "battery" : "ac"))
                 if (root.lastOnBattery !== undefined && onBattery !== root.lastOnBattery) root.reload()
                 root.lastOnBattery = onBattery
             } else {
@@ -127,7 +134,15 @@ PlasmoidItem {
             id: row
             anchors.fill: parent
             spacing: Kirigami.Units.smallSpacing
+            Kirigami.Icon {
+                visible: !root.hasNerdFont
+                Layout.fillHeight: true
+                Layout.preferredWidth: height
+                source: root.breezeIcon()
+                active: compact.containsMouse
+            }
             PlasmaComponents3.Label {
+                visible: root.hasNerdFont
                 Layout.fillHeight: true
                 text: root.glyph()
                 font.family: "JetBrainsMono Nerd Font"
@@ -187,7 +202,14 @@ PlasmoidItem {
                 visible: root.present
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.largeSpacing
+                Kirigami.Icon {
+                    visible: !root.hasNerdFont
+                    source: root.breezeIcon()
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.large
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.large
+                }
                 PlasmaComponents3.Label {
+                    visible: root.hasNerdFont
                     text: root.glyph()
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: Kirigami.Units.gridUnit * 2.5

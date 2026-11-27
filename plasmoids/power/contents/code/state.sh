@@ -9,16 +9,13 @@
 hours=${1:-1}
 kv() { jq -Rn '[inputs | select(index("\t")) | split("\t") | {(.[0]): (.[1:] | join("\t"))}] | add // {}'; }
 
-battery=$(omarchy-battery-status --shell 2>/dev/null | kv)
-profiles=$(omarchy-powerprofiles-list --active-state 2>/dev/null |
-  jq -Rn '[inputs | select(length > 0) | split("\t") | {name: .[0], active: (.[1] == "1")}]')
-system=$(omarchy-system-stats 2>/dev/null | kv)
+
 on_battery=false
 [[ $(busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery 2>/dev/null) == "b true" ]] && on_battery=true
 
-state_dir="${OMARCHY_POWERPROFILES_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/powerprofiles}"
-saved_ac=$(cat "$state_dir/ac" 2>/dev/null)
-saved_battery=$(cat "$state_dir/battery" 2>/dev/null)
+source "$(dirname "$0")/paths.sh"
+saved_ac=$(cat "$POWER_STATE_DIR/ac" 2>/dev/null)
+saved_battery=$(cat "$POWER_STATE_DIR/battery" 2>/dev/null)
 
 # The laptop battery, the way omarchy-battery-status picks it: a battery_ device
 # that is a power supply (a wireless mouse's battery is not).
@@ -26,6 +23,46 @@ device=""
 while read -r path; do
   if upower -i "$path" 2>/dev/null | grep -qE '^\s*power supply:\s+yes'; then device=$path; break; fi
 done < <(upower -e 2>/dev/null | grep '/battery_')
+
+# Readings: Omarchy's scripts when present, else the same values from upower,
+# powerprofilesctl and /proc, in the same shape.
+if command -v omarchy-battery-status >/dev/null; then
+  battery=$(omarchy-battery-status --shell 2>/dev/null | kv)
+elif [[ -n $device ]]; then
+  battery=$(upower -i "$device" | awk -F': *' '
+    function trim(x) { gsub(/^[ \t]+|[ \t]+$/, "", x); return x }
+    { k = trim($1); v = trim($2) }
+    k == "percentage" { sub(/%/, "", v); printf "percentage\t%d%%\n", v + 0.5 }
+    k == "state" { print "state\t" v }
+    k == "energy-rate" { sub(/ W/, "", v); printf "rate\t%sW\n", (v + 0 >= 10 ? sprintf("%d", v + 0.5) : sprintf("%.1f", v)) }
+    k == "energy-full" { sub(/ Wh/, "", v); printf "size\t%dWh\n", v + 0.5 }
+    k == "charge-cycles" && v + 0 > 0 { print "cycles\t" v }
+    k == "charge-start-threshold" { start = v } k == "charge-end-threshold" { end = v }
+    k == "charge-threshold-supported" { supported = v }
+    k ~ /^time to (empty|full)$/ { split(v, t, " "); m = (t[2] ~ /hour/ ? t[1] * 60 : t[2] ~ /min/ ? t[1] : t[1] / 60)
+      printf "time\t%s\n", (m >= 60 ? sprintf("%dh %dm", m / 60, m % 60) : sprintf("%dm", m)) }
+    END { if (supported == "yes" && end != "") { sub(/%/, "", start); print "threshold\t" (start != "" ? start "-" : "") end } }' | kv)
+else
+  battery='{}'
+fi
+
+if command -v omarchy-powerprofiles-list >/dev/null; then
+  profiles=$(omarchy-powerprofiles-list --active-state 2>/dev/null |
+    jq -Rn '[inputs | select(length > 0) | split("\t") | {name: .[0], active: (.[1] == "1")}]')
+else
+  profiles=$(powerprofilesctl list 2>/dev/null | sed -nE 's/^(\*?) *([a-z-]+):$/\2\t\1/p' |
+    jq -Rn '[inputs | split("\t") | {name: .[0], active: (.[1] == "*")}] | sort_by({"power-saver": 0, balanced: 1, performance: 2}[.name] // 3)')
+fi
+
+if command -v omarchy-system-stats >/dev/null; then
+  system=$(omarchy-system-stats 2>/dev/null | kv)
+else
+  read -r _ a b c idle rest < /proc/stat; t1=$((a + b + c + idle)); i1=$idle; sleep 0.25
+  read -r _ a b c idle rest < /proc/stat; t2=$((a + b + c + idle)); i2=$idle
+  system=$(awk -v busy=$(( (t2 - t1 - (i2 - i1)) * 100 / (t2 - t1 > 0 ? t2 - t1 : 1) )) '
+    /^MemTotal:/ { total = $2 } /^MemAvailable:/ { avail = $2 }
+    END { printf "cpu\t%d%%\nmemory\t%.1fGB / %.0fGB\n", busy, (total - avail) / 1048576, total / 1048576 }' /proc/meminfo | kv)
+fi
 
 history() {
   [[ -n $device ]] || { echo '[]'; return; }

@@ -1,0 +1,6 @@
+#!/bin/bash
+# omarchy-launch-floating-terminal-with-presentation <command string>
+# Runs the command in a terminal and keeps the window open on its result.
+cmd="$*"
+script="$cmd; code=\$?; echo; if (( code == 0 )); then echo 'Done.'; elif (( code != 130 )); then echo \"Failed (exit \$code).\"; fi; read -rsn1 -p 'Press any key to close.'"
+exec "$(dirname "$0")/terminal-run" bash -c "$script"

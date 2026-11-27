@@ -1,0 +1,20 @@
+#!/bin/bash
+# omarchy-notification-send [options] <headline> [description] [--exec ...|--action ...]
+# Mapped onto notify-send; Omarchy's glyphs and click actions are dropped.
+args=(-a Agents)
+while (($#)); do
+  case $1 in
+    --app-name) args=(-a "$2"); shift 2 ;;
+    -g|-r) shift 2 ;;
+    -u) args+=(-u "$2"); shift 2 ;;
+    -i|--image) args+=(-i "$2"); shift 2 ;;
+    -t) args+=(-t "$2"); shift 2 ;;
+    --sticky) args+=(-t 0); shift ;;
+    -p|--transient) shift ;;
+    --exec|--action|--with) break ;;
+    *) break ;;
+  esac
+done
+text=()
+while (($#)) && [[ $1 != --exec && $1 != --action ]]; do text+=("$1"); shift; done
+exec notify-send "${args[@]}" "${text[@]}"

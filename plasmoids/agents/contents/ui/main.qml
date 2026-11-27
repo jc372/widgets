@@ -19,10 +19,18 @@ PlasmoidItem {
     id: root
 
     // ------------------------------------------------------------ constants
-    readonly property string assets: "file:///usr/share/omarchy/shell/plugins/agents/assets/"
-    readonly property string stateCmd: "'" + Qt.resolvedUrl("../code/state.sh").toString().replace("file://", "") + "'"
-    readonly property string updateCmd: "omarchy-agent-usage-update"
-    readonly property string forceCmd: "omarchy-agent-usage-update --force"
+    readonly property string codeDir: Qt.resolvedUrl("../code/").toString().replace("file://", "")
+    readonly property string stateCmd: "'" + codeDir + "state.sh'"
+    // Every Omarchy command goes through run.sh, which picks the machine's Omarchy
+    // or the bundled copies (see code/env.sh).
+    readonly property string runSh: "'" + codeDir + "run.sh' "
+    readonly property string updateCmd: runSh + "omarchy-agent-usage-update"
+    readonly property string forceCmd: runSh + "'omarchy-agent-usage-update --force'"
+    readonly property string assets: "file://" + (assetsDir || "/usr/share/omarchy/shell/plugins/agents/assets") + "/"
+    property string assetsDir: ""
+    property string mode: ""   // omarchy | kde
+    readonly property bool onOmarchy: mode === "omarchy"
+    readonly property bool hasNerdFont: Qt.fontFamilies().indexOf("JetBrainsMono Nerd Font") >= 0
 
     // Coding agent made for each subscription (Omarchy's harness map).
     readonly property var harnesses: ({ agy: "agy", claude: "claude", codex: "codex", copilot: "copilot",
@@ -153,7 +161,7 @@ PlasmoidItem {
     // (a terminal closing, an account switched) the records are refreshed.
     // Each run gets a unique source name, so the same action can run twice at once.
     property int runCount: 0
-    function run(cmd) { exec.run(cmd + " >/dev/null 2>&1; : " + (++runCount)) }
+    function run(cmd) { exec.run(runSh + sq(cmd) + " >/dev/null 2>&1; : " + (++runCount)) }
     function terminal(cmd) { run("omarchy-launch-floating-terminal-with-presentation " + sq(cmd)) }
     function reload() { exec.run(stateCmd) }
     function update(force) {
@@ -255,6 +263,8 @@ PlasmoidItem {
                     root.defaultAgent = s["default"] || ""
                     root.checks = s.checks || {}
                     root.apps = s.apps || {}
+                    root.mode = s.mode || ""
+                    root.assetsDir = s.assets || ""
                 } catch (e) { console.warn("agents: bad state", e, data.stderr) }
             } else if (source === root.updateCmd || source === root.forceCmd) {
                 root.updating = false
@@ -295,11 +305,21 @@ PlasmoidItem {
             anchors.fill: parent
             spacing: Kirigami.Units.smallSpacing
             PlasmaComponents3.Label {   // the robot glyph Omarchy's bar uses (nf-md robot)
+                visible: root.hasNerdFont
                 Layout.fillHeight: true
                 text: "\u{F16A3}"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: Math.round(Math.min(compact.height, Kirigami.Units.iconSizes.medium) * 0.8)
                 verticalAlignment: Text.AlignVCenter
+                color: root.nearLimit ? Kirigami.Theme.negativeTextColor
+                     : compact.containsMouse ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+            }
+            Kirigami.Icon {             // without the Nerd Font: the widget's own robot, tinted
+                visible: !root.hasNerdFont
+                Layout.fillHeight: true
+                Layout.preferredWidth: height
+                source: Qt.resolvedUrl("../images/robot.svg")
+                isMask: true
                 color: root.nearLimit ? Kirigami.Theme.negativeTextColor
                      : compact.containsMouse ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
             }
@@ -446,34 +466,34 @@ PlasmoidItem {
                             PlasmaComponents3.Menu {
                                 id: menu
                                 PlasmaComponents3.MenuItem {
-                                    visible: root.launches(line.agentId)
+                                    visible: root.onOmarchy && root.launches(line.agentId)
                                     height: visible ? implicitHeight : 0
                                     text: i18n("Make a theme")
                                     icon.name: "preferences-desktop-theme"
                                     onTriggered: root.makeWith(line.l, "theme")
                                 }
                                 PlasmaComponents3.MenuItem {
-                                    visible: root.launches(line.agentId)
+                                    visible: root.onOmarchy && root.launches(line.agentId)
                                     height: visible ? implicitHeight : 0
                                     text: i18n("Make a plugin")
                                     icon.name: "preferences-plugin"
                                     onTriggered: root.makeWith(line.l, "plugin")
                                 }
                                 PlasmaComponents3.MenuItem {
-                                    visible: root.launches(line.agentId)
+                                    visible: root.onOmarchy && root.launches(line.agentId)
                                     height: visible ? implicitHeight : 0
                                     text: i18n("Make an app")
                                     icon.name: "applications-other"
                                     onTriggered: root.makeWith(line.l, "app")
                                 }
                                 PlasmaComponents3.MenuItem {
-                                    visible: root.launches(line.agentId)
+                                    visible: root.onOmarchy && root.launches(line.agentId)
                                     height: visible ? implicitHeight : 0
                                     text: i18n("Make a game")
                                     icon.name: "applications-games"
                                     onTriggered: root.makeWith(line.l, "game")
                                 }
-                                PlasmaComponents3.MenuSeparator { visible: root.launches(line.agentId); height: visible ? implicitHeight : 0 }
+                                PlasmaComponents3.MenuSeparator { visible: root.onOmarchy && root.launches(line.agentId); height: visible ? implicitHeight : 0 }
                                 PlasmaComponents3.MenuItem {
                                     visible: line.l.account !== null && !line.l.account.active
                                     height: visible ? implicitHeight : 0

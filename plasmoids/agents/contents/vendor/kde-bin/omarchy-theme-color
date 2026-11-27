@@ -1,0 +1,5 @@
+#!/bin/bash
+# omarchy-theme-color mode: light or dark, from KDE's color scheme.
+[[ ${1:-} == mode ]] || exit 1
+scheme=$(kreadconfig6 --group General --key ColorScheme 2>/dev/null)
+[[ ${scheme,,} == *dark* ]] && echo dark || echo light

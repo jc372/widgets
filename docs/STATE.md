@@ -17,9 +17,25 @@ As of: 2026-11-27
     hour, in about 0.7 s.
   - `omarchy-powerprofiles-set battery power-saver` runs under KDE (exit 0, profile and saved state unchanged).
 
+- **KDE mode** (no Omarchy), tested here with every `omarchy-*` command removed from PATH:
+  - Agents: the bundled updater writes the same Claude/Codex records as Omarchy's install (exit 0, empty stderr).
+    `state.sh`, `omarchy-agent-account-list`, `omarchy-i18n` and the default-agent stand-in also work.
+  - Power: the upower, powerprofilesctl and /proc fallbacks give the same readings as Omarchy's scripts.
+    `profile.sh` sets and remembers profiles in `~/.local/state/com.github.jc372.power/`.
+- The repo is shared with `ebott9066` (write access) for testing on Bazzite; see `agents/REGISTRY.md`.
+
+## Tested on
+
+| Machine | Distro | Arch | Plasma | Omarchy | Agents | Power |
+|---|---|---|---|---|---|---|
+| jc-asus-zenbooka16 | Omarchy + Plasma | aarch64 | 6.8.0 | yes (and forced KDE mode) | loads, data ok | loads, data ok |
+| (Ethan) | Bazzite | x86_64 | | no | | |
+
 ## In flight
 
-- Nothing.
+- **Local models** in Agents: set up, start, stop and open local coding models from the widget on any machine,
+  like Omarchy's "Use a local model". Plan: bundle `omarchy-local-ai` (MIT, Python engine and recipe catalog,
+  rootless Podman) and `omarchy-models` the same way as the agent scripts.
 
 ## Known problems
 

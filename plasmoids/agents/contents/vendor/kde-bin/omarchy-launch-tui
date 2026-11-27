@@ -1,0 +1,4 @@
+#!/bin/bash
+# omarchy-launch-tui [--app-id=<id>] <command> [args...]
+[[ ${1:-} == --app-id=* ]] && shift
+exec "$(dirname "$0")/terminal-run" "$@"

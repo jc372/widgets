@@ -1,0 +1,4 @@
+#!/bin/bash
+# omarchy-shell: Omarchy's shell IPC. There is no Omarchy shell under KDE; the widget
+# refreshes on its own, so every call succeeds and does nothing.
+exit 0

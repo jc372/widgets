@@ -1,0 +1,4 @@
+#!/bin/bash
+# omarchy-launch-browser [--private] <url>: the default browser (no private window).
+[[ ${1:-} == --private ]] && shift
+exec xdg-open "$@"

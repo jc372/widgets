@@ -31,6 +31,9 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
   `sq()` at each level.
 - **Each widget gets its own version** in `metadata.json` `KPlugin.Version`. Bump it for every release.
 - Plasmoid ids are `com.github.jc372.<name>`. The folder is `plasmoids/<name>`.
+- Don't name QML properties `id`, `state` or `top`; these collide with built-ins. Items inside
+  `fullRepresentation` aren't reachable from the root scope, so drive them with bindings.
+- `check.sh` greps the journal by id and repo path; a `--link` install logs its repo path, not its id.
 
 ## Where things are
 
@@ -39,6 +42,7 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 - `plasmoids/<name>/contents/config/main.xml` — its saved settings
 - `plasmoids/<name>/contents/code/*.sh` — helpers the widget runs (e.g. `agents/contents/code/state.sh` gathers
   records, default agent, add-check and desktop apps as one JSON)
+- `plasmoids/power/contents/code/state.sh` — battery, profiles, system stats and UPower history as one JSON
 - `scripts/` — install, check, package
 - `dist/` — built packages (gitignored)
 
@@ -56,6 +60,9 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 |---|---|---|
 | Widget config `refreshIntervalSec` (agents) | 900 | how often the updater runs; 180 is used near a limit |
 | Widget config `hiddenAgents` (agents) | empty | written by the widget when an agent is removed |
+| Widget config `showPercentage`, `showRate` (power) | true, true | what the panel label shows |
+| Widget config `autoSwitch` (power) | true | off if Plasma's Energy Saving settings should set profiles on plug/unplug |
+| Widget config `historyHours`, `graph` (power) | 1, `rate` | graph window and kind; set from the popup |
 | `XDG_DATA_HOME` | `~/.local/share` | where `install.sh` installs widgets |
 
 Per-machine values (paths, URLs) are set on each machine and never committed.

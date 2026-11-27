@@ -12,6 +12,11 @@ As of: 2026-11-27
   - Two-level quoting of account names was tested with an apostrophe (`Jo's Work`).
   - The terminal button opening Codex was confirmed by the user.
 
+- **power 1.0.0** loads with no QML errors and is on the panel.
+  - `state.sh` returns battery, profiles, saved AC/battery profiles, stats and about 110 UPower history points per
+    hour, in about 0.7 s.
+  - `omarchy-powerprofiles-set battery power-saver` runs under KDE (exit 0, profile and saved state unchanged).
+
 ## In flight
 
 - Nothing.
@@ -27,10 +32,14 @@ As of: 2026-11-27
 - Not ported from Omarchy's panel: local and network models, drag-to-reorder, spend/balance charts, the rotating
   hero line, and pace ticks on the meters.
 - The Add Widgets list shows a `{}` icon (`code-context`), because metadata can't use the Nerd Font glyph.
+- power: the plug/unplug auto-switch hasn't been tested with a real cable. It polls `OnBattery` every 5 s, because
+  `dbus-monitor` can't subscribe on the system bus as a normal user.
+- power: switching profiles from the popup, the graph's look and the hour buttons haven't been tried.
+- power: Plasma's own battery icon is still in the system tray. Both can be shown.
 
 ## Next
 
 - User click-through of every action, and fixes from it.
 - Optionally an inline sign-in via a stdin relay.
-- First public release: make the repo public, attach `dist/agents-1.0.0.plasmoid` to a GitHub release, optionally
+- First public release: make the repo public, attach `dist/agents-1.0.0.plasmoid` and `dist/power-1.0.0.plasmoid` to a GitHub release, optionally
   upload to store.kde.org.

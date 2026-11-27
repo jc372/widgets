@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="showPercentage" type="Bool"><default>true</default></entry>
+    <entry name="showRate" type="Bool"><default>true</default></entry>
+    <!-- Apply Omarchy's remembered AC/battery profile when the power source changes,
+         as Omarchy's shell does under Hyprland. -->
+    <entry name="autoSwitch" type="Bool"><default>true</default></entry>
+    <entry name="historyHours" type="Int"><default>1</default></entry>
+    <entry name="graph" type="String"><default>rate</default></entry>
+  </group>
+</kcfg>

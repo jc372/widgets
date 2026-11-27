@@ -33,11 +33,28 @@ own except which agents you've hidden.
 **Requirements:** Plasma 6, Omarchy, `jq`, a Nerd Font for the panel glyph (Omarchy ships JetBrainsMono Nerd Font)
 and `gtk-launch` for desktop apps.
 
+### Power
+
+Battery, power draw and power profiles, modelled on Omarchy's power panel.
+
+- **Panel:** Omarchy's battery glyph with the charge and, on battery, the current draw (e.g. `71% · 6.7W`). Either
+  can be turned off in the widget's settings (right-click → Configure Power…).
+- **Popup:**
+  - charge, state (on battery, charging, charge limit reached, full), draw and time left or to full
+  - a **power draw / charge graph** from UPower's history, for the last 1, 4, 12 or 24 hours
+  - capacity, charge cycles, charge limit, CPU and memory
+  - a **power profile switch** (Power Saver, Balanced, Performance)
+  - links to Plasma's Energy information and Energy saving settings
+- **Profiles per power source:** a profile picked on battery is remembered for battery, and one picked on AC for AC,
+  through `omarchy-powerprofiles-set`, the same as Omarchy. When you plug in or unplug, the widget applies the
+  remembered profile, which Omarchy's shell does under Hyprland. Turn this off with `autoSwitch` if Plasma's Energy
+  Saving settings should own profiles instead.
+
 ## Install
 
-From a release: download `agents-<version>.plasmoid`, then run
+From a release: download `<widget>-<version>.plasmoid` (e.g. `power-1.0.0.plasmoid`), then run
 
-    kpackagetool6 -t Plasma/Applet -i agents-<version>.plasmoid
+    kpackagetool6 -t Plasma/Applet -i <widget>-<version>.plasmoid
 
 Or right-click the panel → Add Widgets… → Get New → Install Widget From Local File.
 
@@ -48,7 +65,7 @@ From source:
 
 Then add the widget: right-click the panel → Add Widgets… → search for its name.
 
-To remove it: `kpackagetool6 -t Plasma/Applet -r com.github.jc372.agents`
+To remove one: `kpackagetool6 -t Plasma/Applet -r com.github.jc372.<widget>` (e.g. `com.github.jc372.power`)
 
 ## Development
 

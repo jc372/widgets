@@ -1,6 +1,6 @@
 #!/bin/bash
 # Smoke-test widgets: each loads in a standalone window (plasmawindowed) without QML
-# errors or warnings in the user journal. Needs a running Plasma session.
+# errors or warnings in the user journal (matched by id, or by repo path for --link installs). Needs a running Plasma session.
 #   scripts/check.sh             every widget
 #   scripts/check.sh agents      only the named widget(s)
 set -uo pipefail
@@ -16,7 +16,7 @@ for name in "${names[@]}"; do
   since=$(date '+%Y-%m-%d %H:%M:%S')
   timeout 8 plasmawindowed "$id" >/dev/null 2>&1
   sleep 1
-  errors=$(journalctl --user --since "$since" --no-pager -o cat | grep -E "$id|qrc:/.*(Error|TypeError)" || true)
+  errors=$(journalctl --user --since "$since" --no-pager -o cat | grep -E "$id|plasmoids/$name/|qrc:/.*(Error|TypeError)" || true)
   if [[ -n $errors ]]; then
     echo "FAIL $name:"; echo "$errors" | head -20; fail=1
   else

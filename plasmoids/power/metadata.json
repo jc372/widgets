@@ -1,16 +1,20 @@
 {
-    "KPlugin": {
-        "Authors": [{ "Name": "jc372" }],
-        "BugReportUrl": "https://github.com/jc372/omarchy-plasma-widgets/issues",
-        "Category": "System Information",
-        "Description": "Battery charge, power draw with history, and Omarchy's per-source power profiles for KDE Plasma on an Omarchy machine",
-        "Icon": "battery-profile-balanced",
-        "Id": "com.github.jc372.power",
-        "License": "MIT",
-        "Name": "Power",
-        "Version": "1.0.0",
-        "Website": "https://github.com/jc372/omarchy-plasma-widgets"
-    },
-    "KPackageStructure": "Plasma/Applet",
-    "X-Plasma-API-Minimum-Version": "6.0"
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "jc372"
+      }
+    ],
+    "BugReportUrl": "https://github.com/jc372/omarchy-plasma-widgets/issues",
+    "Category": "System Information",
+    "Description": "Battery charge, power draw with history, and per-power-source profiles for KDE Plasma (uses Omarchy's scripts when installed)",
+    "Icon": "battery-profile-balanced",
+    "Id": "com.github.jc372.power",
+    "License": "MIT",
+    "Name": "Power",
+    "Version": "1.1.0",
+    "Website": "https://github.com/jc372/omarchy-plasma-widgets"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
 }

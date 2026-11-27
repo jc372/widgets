@@ -29,4 +29,7 @@ done
 
 jq -cn --argjson records "$records" --arg default "$default" --argjson checks "${checks:-{\}}" --argjson apps "$apps" \
   --arg mode "$AGENTS_MODE" --arg assets "$AGENTS_ASSETS" \
-  '{records: $records, default: $default, checks: $checks, apps: $apps, mode: $mode, assets: $assets}'
+  --argjson local "$("$(dirname "$0")/local.sh" list 2>/dev/null || echo '[]')" \
+  --argjson detected "$("$(dirname "$0")/local.sh" detect 2>/dev/null || echo '[]')" \
+  '{records: $records, default: $default, checks: $checks, apps: $apps, mode: $mode, assets: $assets,
+    local: $local, detected: $detected}'

@@ -65,6 +65,12 @@ PlasmoidItem {
     property var addTile: null            // tile waiting for an account name
     property string confirmKey: ""        // line whose removal is being confirmed
     property string renameKey: ""         // line being renamed
+    // Local model servers (code/local.sh): saved ones, and ones found on the usual ports.
+    property var localServers: []
+    property var detected: []
+    property var probeResult: null        // {url, online, models} from the Other server form
+    property bool probing: false
+    readonly property string localSh: "'" + codeDir + "local.sh' "
 
     readonly property var hidden: Plasmoid.configuration.hiddenAgents || []
 
@@ -222,6 +228,19 @@ PlasmoidItem {
         run("out=$(omarchy-agent-account-remove --yes --agent " + args.map(sq).join(" ")
             + " </dev/null 2>&1) || notify-send -a Agents " + sq(i18n("Couldn't remove %1", lineName(l))) + " \"$out\"")
     }
+    function addServer(name, url, model) {
+        run(localSh + "add " + sq(name) + " " + sq(url) + " " + sq(model))
+        probeResult = null
+        view = "list"
+    }
+    function openServer(id) { run(localSh + "open " + sq(id)); root.expanded = false }
+    function removeServer(id) { run(localSh + "remove " + sq(id)) }
+    function probe(url) {
+        if (url.trim() === "") return
+        probing = true; probeResult = null
+        exec.connectSource(localSh + "probe " + sq(url.trim()))
+    }
+    function hostOf(url) { return String(url).replace(/^[a-z]+:\/\//, "").replace(/\/v1\/?$/, "") }
     function setHidden(id, hide) {
         var h = hidden.slice()
         var i = h.indexOf(id)
@@ -265,7 +284,12 @@ PlasmoidItem {
                     root.apps = s.apps || {}
                     root.mode = s.mode || ""
                     root.assetsDir = s.assets || ""
+                    root.localServers = s.local || []
+                    root.detected = s.detected || []
                 } catch (e) { console.warn("agents: bad state", e, data.stderr) }
+            } else if (source.indexOf(root.localSh + "probe ") === 0) {
+                root.probing = false
+                try { root.probeResult = JSON.parse(data.stdout) } catch (e) { root.probeResult = { online: false, models: [] } }
             } else if (source === root.updateCmd || source === root.forceCmd) {
                 root.updating = false
                 if (data["exit code"] !== 0) console.warn("agents: updater failed", data.stderr)
@@ -394,10 +418,64 @@ PlasmoidItem {
                 topMargin: Kirigami.Units.smallSpacing
                 clip: true
 
+                // Local model servers, after the subscriptions.
+                footer: ColumnLayout {
+                    width: ListView.view ? ListView.view.width - Kirigami.Units.largeSpacing : 0
+                    x: Kirigami.Units.smallSpacing
+                    spacing: Kirigami.Units.largeSpacing
+                    Item { implicitHeight: list.count > 0 ? Kirigami.Units.smallSpacing : 0 }
+                    Repeater {
+                        model: root.localServers
+                        delegate: ColumnLayout {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: 0
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Image {
+                                    property var candidates: root.iconFor("local")
+                                    property int idx: 0
+                                    source: candidates[idx]
+                                    onStatusChanged: if (status === Image.Error && idx + 1 < candidates.length) idx++
+                                    sourceSize: Qt.size(Kirigami.Units.iconSizes.smallMedium, Kirigami.Units.iconSizes.smallMedium)
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                                }
+                                PlasmaComponents3.Label { text: modelData.name; font.bold: true }
+                                PlasmaComponents3.Label {
+                                    text: modelData.model
+                                    opacity: 0.7
+                                    elide: Text.ElideMiddle
+                                    Layout.fillWidth: true
+                                }
+                                PlasmaComponents3.ToolButton {
+                                    icon.name: "utilities-terminal"
+                                    enabled: modelData.online
+                                    onClicked: root.openServer(modelData.id)
+                                    PlasmaComponents3.ToolTip.text: modelData.online ? i18n("Open in opencode") : i18n("The server isn't answering")
+                                    PlasmaComponents3.ToolTip.visible: hovered
+                                }
+                                PlasmaComponents3.ToolButton {
+                                    icon.name: "edit-delete-remove"
+                                    onClicked: root.removeServer(modelData.id)
+                                    PlasmaComponents3.ToolTip.text: i18n("Remove from the widget (the server keeps running)")
+                                    PlasmaComponents3.ToolTip.visible: hovered
+                                }
+                            }
+                            PlasmaComponents3.Label {
+                                Layout.leftMargin: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.smallSpacing
+                                font: Kirigami.Theme.smallFont
+                                color: modelData.online ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor
+                                text: (modelData.online ? i18n("Online") : i18n("Offline")) + " · " + root.hostOf(modelData.url)
+                            }
+                        }
+                    }
+                }
+
                 PlasmaExtras.PlaceholderMessage {
                     anchors.centerIn: parent
                     width: parent.width - Kirigami.Units.gridUnit * 4
-                    visible: list.count === 0
+                    visible: list.count === 0 && root.localServers.length === 0
                     iconName: "list-add"
                     text: i18n("No agents yet")
                     explanation: i18n("Sign in to a subscription to see its limits here.")
@@ -722,6 +800,76 @@ PlasmoidItem {
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+
+                // Point at a model server that's already running.
+                ColumnLayout {
+                    visible: root.addTile === null
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                    Layout.rightMargin: Kirigami.Units.largeSpacing
+                    spacing: Kirigami.Units.smallSpacing
+                    Kirigami.Heading { level: 5; text: i18n("Use a local model server"); opacity: 0.8 }
+                    Repeater {
+                        model: root.detected
+                        delegate: PlasmaComponents3.ItemDelegate {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            icon.name: "list-add"
+                            text: i18n("%1 · %2 · %3", modelData.name, modelData.models[0], root.hostOf(modelData.url))
+                            onClicked: root.addServer(modelData.name, modelData.url, modelData.models[0])
+                        }
+                    }
+                    PlasmaComponents3.Label {
+                        visible: root.detected.length === 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        font: Kirigami.Theme.smallFont
+                        opacity: 0.7
+                        text: i18n("Nothing found on the usual ports (llama.cpp 8080, Ollama 11434, LM Studio 1234, vLLM 8000). Start a server, or enter its address:")
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        PlasmaComponents3.TextField {
+                            id: serverUrl
+                            Layout.fillWidth: true
+                            placeholderText: "http://localhost:8080/v1"
+                            onAccepted: root.probe(text)
+                            onTextChanged: root.probeResult = null
+                        }
+                        PlasmaComponents3.Button {
+                            text: root.probing ? i18n("Checking…") : i18n("Check")
+                            enabled: !root.probing && serverUrl.text.trim() !== ""
+                            onClicked: root.probe(serverUrl.text)
+                        }
+                    }
+                    PlasmaComponents3.Label {
+                        visible: root.probeResult !== null && !root.probeResult.online
+                        text: i18n("No OpenAI-compatible server answered there.")
+                        color: Kirigami.Theme.negativeTextColor
+                        font: Kirigami.Theme.smallFont
+                    }
+                    RowLayout {
+                        visible: root.probeResult !== null && root.probeResult.online
+                        Layout.fillWidth: true
+                        PlasmaComponents3.Label { text: i18n("Name:") }
+                        PlasmaComponents3.TextField {
+                            id: serverName
+                            Layout.fillWidth: true
+                            text: "Local"
+                        }
+                    }
+                    Repeater {   // one row per model the server serves; choosing one adds it
+                        model: root.probeResult && root.probeResult.online ? root.probeResult.models : []
+                        delegate: PlasmaComponents3.ItemDelegate {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            icon.name: "list-add"
+                            text: i18n("Add %1", modelData)
+                            enabled: serverName.text.trim() !== ""
+                            onClicked: root.addServer(serverName.text.trim(), root.probeResult.url, modelData)
                         }
                     }
                 }

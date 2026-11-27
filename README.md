@@ -31,6 +31,12 @@ and the rest Omarchy supports), modelled on Omarchy's Agents bar panel.
     sign-in
 - **Add an agent (＋):** Omarchy's subscription and pay-as-you-go tiles. Picking one runs
   `omarchy-agent-account-add` in Omarchy's terminal, which handles the browser, codes and keys.
+- **Local models:** under ＋ → *Use a local model server*, point the widget at a model server you already run:
+  llama.cpp's `llama-server`, Ollama, LM Studio, vLLM or any OpenAI-compatible endpoint. Servers on the usual
+  ports (8080, 11434, 1234, 8000) are found automatically; for any other, enter its address and pick a model.
+  Each one gets a line showing whether it's online, and its terminal button opens **opencode** on that model. The
+  model is passed at launch, so your opencode config isn't changed. The widget never installs or starts a model.
+  Servers are saved in `~/.config/com.github.jc372.agents/local-models.json`.
 
 **Data:** the widget runs `omarchy-agent-usage-update` every 15 minutes (every 3 minutes when a limit is near 90%).
 It draws the records that command writes to `~/.local/state/omarchy/agents/usage/`. The widget keeps no data of its
@@ -59,20 +65,21 @@ Battery, power draw and power profiles, modelled on Omarchy's power panel.
 
 ## Install
 
-From a release: download `<widget>-<version>.plasmoid` (e.g. `power-1.0.0.plasmoid`), then run
+**From the repo** (also how you upgrade: pull and run it again):
 
-    kpackagetool6 -t Plasma/Applet -i <widget>-<version>.plasmoid
+    git clone https://github.com/jc372/omarchy-plasma-widgets
+    cd omarchy-plasma-widgets
+    scripts/install.sh
 
-Or right-click the panel → Add Widgets… → Get New → Install Widget From Local File.
+This installs both widgets for your user, reloads Plasma, and puts any widget that isn't on a panel yet at the end
+of your first panel. Drag them where you like in the panel's Edit Mode. `scripts/install.sh power` installs one
+widget; `--no-panel` leaves the panel alone.
 
-From source:
+**From a release:** download `<widget>-<version>.plasmoid` from the Releases page, then right-click the panel →
+Add Widgets… → Get New → Install Widget From Local File, or run
+`kpackagetool6 -t Plasma/Applet -i <file>.plasmoid`.
 
-    scripts/install.sh            # install or upgrade every widget
-    systemctl --user restart plasma-plasmashell.service
-
-Then add the widget: right-click the panel → Add Widgets… → search for its name.
-
-To remove one: `kpackagetool6 -t Plasma/Applet -r com.github.jc372.<widget>` (e.g. `com.github.jc372.power`)
+**To remove one:** right-click it → Remove, then `kpackagetool6 -t Plasma/Applet -r com.github.jc372.<widget>`.
 
 ## Development
 

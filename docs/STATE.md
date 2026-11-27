@@ -24,6 +24,13 @@ As of: 2026-11-27
     `profile.sh` sets and remembers profiles in `~/.local/state/com.github.jc372.power/`.
 - The repo is shared with `ebott9066` (write access) for testing on Bazzite; see `agents/REGISTRY.md`.
 
+- **Local model servers** (agents 1.1.0): `local.sh` detect, probe, add, list and remove were tested against a
+  stand-in OpenAI-compatible server on port 8080. opencode 2.4.2 accepts the launch-time provider
+  (`OPENCODE_CONFIG_CONTENT`, with `--standalone`); `opencode models` lists `local/<model>`. Not yet tested: a real
+  llama-server or Ollama, or a chat session through it.
+- **install.sh** installs or upgrades, reloads Plasma, and adds missing widgets to the first panel. The add step was
+  dry-run here, because both widgets were already on the panel.
+
 ## Tested on
 
 | Machine | Distro | Arch | Plasma | Omarchy | Agents | Power |
@@ -33,9 +40,7 @@ As of: 2026-11-27
 
 ## In flight
 
-- **Local models** in Agents: set up, start, stop and open local coding models from the widget on any machine,
-  like Omarchy's "Use a local model". Plan: bundle `omarchy-local-ai` (MIT, Python engine and recipe catalog,
-  rootless Podman) and `omarchy-models` the same way as the agent scripts.
+- Nothing.
 
 ## Known problems
 
@@ -57,5 +62,7 @@ As of: 2026-11-27
 
 - User click-through of every action, and fixes from it.
 - Optionally an inline sign-in via a stdin relay.
+- Later: install and run models from the widget (Omarchy's `omarchy-local-ai` catalog, GPU machines only), and pi
+  as an alternative to opencode for local models.
 - First public release: make the repo public, attach `dist/agents-1.0.0.plasmoid` and `dist/power-1.0.0.plasmoid` to a GitHub release, optionally
   upload to store.kde.org.

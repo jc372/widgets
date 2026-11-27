@@ -1,7 +1,6 @@
 # Manual test checklist
 
-Run `scripts/install.sh`, restart plasmashell (`systemctl --user restart plasma-plasmashell.service`), add both
-widgets to a panel, and run `scripts/check.sh`. Then work down this list and report what fails, with screenshots,
+Run `scripts/install.sh` (it reloads Plasma and puts both widgets on your panel), then `scripts/check.sh`. Then work down this list and report what fails, with screenshots,
 in an issue or PR. Note the machine, distro, Plasma version (`plasmashell --version`), and whether Omarchy is
 installed.
 
@@ -16,6 +15,10 @@ installed.
 - [ ] ⋮ → Sign in again; Rename account (only with two accounts); Remove sign-in… asks first, then removes it.
 - [ ] A second account: ⋮ → Add another account…, name it, sign in. Two lines appear and Use this account switches.
 - [ ] Without Omarchy, the ⋮ menu has no "Make a theme/plugin/app/game" items.
+- [ ] Local model: start a server (e.g. `llama-server -m model.gguf --port 8080`, or Ollama). Under ＋ it's listed
+      under "Use a local model server"; click it. The line says Online, and its terminal button opens opencode on
+      that model (needs opencode installed). Stop the server: within a minute the line says Offline.
+- [ ] Other server: enter an address that isn't on a usual port, Check, then Add a model.
 
 ## Power
 

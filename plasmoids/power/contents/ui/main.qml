@@ -150,6 +150,9 @@ PlasmoidItem {
                 Layout.preferredWidth: height
                 source: root.breezeIcon()
                 active: compact.containsMouse
+                // Tint the monochrome Breeze battery like the glyph: green while plugged in.
+                isMask: true
+                color: compact.containsMouse ? Kirigami.Theme.highlightColor : root.iconColor()
             }
             PlasmaComponents3.Label {
                 visible: root.hasNerdFont
@@ -227,6 +230,8 @@ PlasmoidItem {
                 Kirigami.Icon {
                     visible: !root.hasNerdFont
                     source: root.breezeIcon()
+                    isMask: true
+                    color: root.iconColor()
                     Layout.preferredWidth: Kirigami.Units.iconSizes.large
                     Layout.preferredHeight: Kirigami.Units.iconSizes.large
                 }

@@ -50,6 +50,9 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 - **Tray-first:** widgets are system-tray items (`X-Plasma-NotificationArea`). The tray owns visibility; widgets
   only set `Plasmoid.status` (Passive when there's nothing to show). In the tray, show icons only and no title in
   the popup header (`inTray`).
+- **Two icon paths:** every icon change needs both the Nerd Font glyph (Omarchy machines) and the fallback
+  (`Kirigami.Icon`, used where the font is missing, e.g. Bazzite). Test the fallback by forcing `hasNerdFont`
+  false and saving the item with `grabToImage` from `plasmawindowed`.
 - `check.sh` greps the journal by id and repo path; a `--link` install logs its repo path, not its id.
 
 ## Where things are

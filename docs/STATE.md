@@ -156,6 +156,16 @@ As of: 2026-11-27
   temperature bars, counter tiles, all ATA attributes behind a disclosure); the Overview disk card says
   "drive health OK" / "drive needs attention". Verified on the Zenbook's Samsung 990 PRO (43 unsafe shutdowns,
   0% wear); the ATA path only against mocked UDisks replies, not a real SATA drive.
+- **Tailscale 1.2.0** (2026-11-28): restyled like Power and Agents (`ui/Popup.qml`, which takes the widget as `w`
+  so it can be rendered offscreen with sample data): a hero row (mark, this machine and IP, machines online),
+  a 15-minute tunnel throughput graph from `tailscale0`'s byte counters (sampled with every reading, so it has
+  history when opened), exit node and account as button-and-menu pickers (Plasma's ComboBox has a sizing
+  binding loop in 6.8 that fails `check.sh`), machines with how each is reached (direct, peer relay, DERP relay
+  with its region, idle, offline with last seen) and their traffic, and a details grid (tailnet, home relay,
+  DNS name, version, IPv6, key expiry). Control needs root or Tailscale's operator role: `state.sh` reads
+  `OperatorUser` from `tailscale debug prefs`; without it the popup is read-only (no switch, pickers as text,
+  no middle-click or menu action) with the one command that enables it. jc tested disconnect as operator.
+  Rendered offscreen connected, disconnected and read-only; `check.sh` ok.
 
 ## Tested on
 

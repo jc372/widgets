@@ -1,7 +1,8 @@
 // Tailscale: modelled on Omarchy's Tailscale bar panel, through the tailscale CLI only, so it
 // works on any distro.
 //  - Panel: the Tailscale dot mark, dimmed when disconnected. Middle-click connects/disconnects.
-//  - Popup: connection switch, this machine, accounts, exit node, and your machines: click one
+//  - Popup (Popup.qml): connection switch, this machine, live traffic, exit node and account,
+//    machines with how each is reached (direct or relayed) and its traffic, and details: click one
 //    to copy its IP; its menu copies the name or DNS name, or sends files with Taildrop.
 //  - When changing Tailscale needs permission, one button grants this user the operator role.
 import QtQuick
@@ -30,10 +31,31 @@ PlasmoidItem {
     property bool needsOperator: false
     property string sendTo: ""           // peer whose files are being picked
     property int runCount: 0
+    // Tunnel throughput, [[time, rx bytes/s, tx bytes/s], ...] over the last 15 minutes, from the
+    // interface counters in each reading (every 30 s in the panel, every 5 s while open).
+    property var traffic: []
+    property var lastCounters: null
+    readonly property bool showOffline: Plasmoid.configuration.showOffline
+    function setShowOffline(value) { Plasmoid.configuration.showOffline = value }
+    function sendFiles(name) { sendTo = name; filePicker.open() }
+    function addTraffic(next) {
+        var iface = next.iface || {}, t = Number(next.time)
+        if (iface.rx === undefined || !t) return
+        var last = lastCounters
+        lastCounters = { t: t, rx: iface.rx, tx: iface.tx, name: iface.name }
+        if (!last || last.name !== iface.name || iface.rx < last.rx || iface.tx < last.tx) { traffic = []; return }
+        if (t - last.t < 1) return
+        var kept = traffic.filter(function(p) { return p[0] >= t - 900 })
+        kept.push([t, (iface.rx - last.rx) / (t - last.t), (iface.tx - last.tx) / (t - last.t)])
+        traffic = kept
+    }
 
     // In the system tray: icon only (the tray sizes and hides it), and the tray draws the popup's title.
     readonly property bool inTray: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading) !== 0
     readonly property bool running: ts.backend === "Running"
+    // Connecting, disconnecting and changing settings need root or Tailscale's operator role; without
+    // it the widget is read-only instead of offering controls that fail.
+    readonly property bool canControl: ts.canControl !== false
     readonly property bool needsLogin: ts.backend === "NeedsLogin"
     readonly property var onlinePeers: (ts.peers || []).filter(function(p) { return p.online })
     readonly property var shownPeers: Plasmoid.configuration.showOffline ? (ts.peers || []) : onlinePeers
@@ -46,7 +68,7 @@ PlasmoidItem {
         exec.connectSource(actionSh + args + " ; : " + (++runCount))
     }
     function reload(full) { exec.connectSource(full ? fullCmd : lightCmd) }
-    function toggle() { act(running ? "down" : "up") }
+    function toggle() { if (canControl) act(running ? "down" : "up") }
     function copy(text, what) {
         clipboard.text = text; clipboard.selectAll(); clipboard.copy()
         message = i18n("Copied %1", what)
@@ -77,6 +99,7 @@ PlasmoidItem {
         PlasmaCore.Action {
             text: root.running ? i18n("Disconnect") : i18n("Connect")
             icon.name: root.running ? "network-disconnect" : "network-connect"
+            visible: root.canControl
             enabled: root.ts.installed && !root.busy
             onTriggered: root.toggle()
         }
@@ -95,6 +118,7 @@ PlasmoidItem {
                     var next = JSON.parse(data.stdout)
                     if (source === root.lightCmd && root.ts.peers) { next.peers = root.ts.peers; next.accounts = root.ts.accounts }
                     root.ts = next; root.loaded = true
+                    root.addTraffic(next)
                 } catch (e) { console.warn("tailscale: bad state", e, data.stderr) }
             } else {
                 root.busy = false
@@ -157,232 +181,5 @@ PlasmoidItem {
     }
 
     // ------------------------------------------------------------ popup
-    fullRepresentation: PlasmaExtras.Representation {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 24
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 26
-        collapseMarginsHint: true
-
-        header: PlasmaExtras.PlasmoidHeading {
-            RowLayout {
-                anchors.fill: parent
-                ColumnLayout {
-                    spacing: 0
-                    Layout.fillWidth: true
-                    Kirigami.Heading { level: 3; text: "Tailscale"; visible: !root.inTray }
-                    PlasmaComponents3.Label {
-                        opacity: 0.7
-                        font: Kirigami.Theme.smallFont
-                        text: root.stateText() + (root.running && root.ts.tailnet.name ? " · " + root.ts.tailnet.name : "")
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                }
-                PlasmaComponents3.BusyIndicator {
-                    visible: root.busy
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium; Layout.preferredWidth: Layout.preferredHeight
-                }
-                PlasmaComponents3.Switch {
-                    enabled: root.ts.installed && root.ts.backend !== "NoDaemon" && !root.busy
-                    checked: root.running
-                    onToggled: root.toggle()
-                    PlasmaComponents3.ToolTip.text: root.running ? i18n("Disconnect") : i18n("Connect")
-                    PlasmaComponents3.ToolTip.visible: hovered
-                }
-            }
-        }
-
-        PlasmaComponents3.ScrollView {
-            id: scroll
-            anchors.fill: parent
-            contentWidth: availableWidth
-
-            ColumnLayout {
-                width: scroll.availableWidth
-                spacing: Kirigami.Units.largeSpacing
-
-                PlasmaExtras.PlaceholderMessage {
-                    visible: root.loaded && !root.ts.installed
-                    Layout.fillWidth: true
-                    Layout.topMargin: Kirigami.Units.gridUnit * 2
-                    iconName: "network-vpn"
-                    text: i18n("Tailscale isn't installed")
-                    explanation: i18n("Install it from tailscale.com/download, then start it: sudo systemctl enable --now tailscaled")
-                }
-
-                // Messages: action errors, login, permission.
-                Kirigami.InlineMessage {
-                    Layout.fillWidth: true
-                    Layout.margins: Kirigami.Units.smallSpacing
-                    visible: root.needsOperator
-                    type: Kirigami.MessageType.Warning
-                    text: i18n("Changing Tailscale needs permission. Allow your user to control it? (asks for your password once)")
-                    actions: [ Kirigami.Action { text: i18n("Allow"); icon.name: "security-high"; onTriggered: root.act("operator") } ]
-                }
-                Kirigami.InlineMessage {
-                    Layout.fillWidth: true
-                    Layout.margins: Kirigami.Units.smallSpacing
-                    visible: root.needsLogin
-                    type: Kirigami.MessageType.Information
-                    text: i18n("This machine isn't logged in to Tailscale.")
-                    actions: [ Kirigami.Action {
-                        text: i18n("Log in"); icon.name: "go-next"
-                        onTriggered: root.ts.authUrl ? Qt.openUrlExternally(root.ts.authUrl) : root.act("up")
-                    } ]
-                }
-                PlasmaComponents3.Label {
-                    visible: root.message !== "" && !root.needsOperator
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Kirigami.Units.largeSpacing
-                    Layout.rightMargin: Kirigami.Units.largeSpacing
-                    text: root.message
-                    wrapMode: Text.Wrap
-                    font: Kirigami.Theme.smallFont
-                    opacity: 0.8
-                }
-
-                // This machine.
-                RowLayout {
-                    visible: root.running
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Kirigami.Units.largeSpacing
-                    Layout.rightMargin: Kirigami.Units.largeSpacing
-                    Kirigami.Icon { source: "computer"; Layout.preferredWidth: Kirigami.Units.iconSizes.medium; Layout.preferredHeight: Layout.preferredWidth }
-                    ColumnLayout {
-                        spacing: 0
-                        Layout.fillWidth: true
-                        PlasmaComponents3.Label { text: i18n("%1 (this machine)", root.ts.self.name || ""); font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
-                        PlasmaComponents3.Label { text: root.ts.self.ip || ""; opacity: 0.7; font: Kirigami.Theme.smallFont }
-                    }
-                    PlasmaComponents3.ToolButton {
-                        icon.name: "edit-copy"
-                        onClicked: root.copy(root.ts.self.ip, root.ts.self.ip)
-                        PlasmaComponents3.ToolTip.text: i18n("Copy IP"); PlasmaComponents3.ToolTip.visible: hovered
-                    }
-                }
-
-                // Accounts, when there's more than one.
-                ColumnLayout {
-                    visible: (root.ts.accounts || []).length > 1
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Kirigami.Units.largeSpacing
-                    Layout.rightMargin: Kirigami.Units.largeSpacing
-                    spacing: 0
-                    Kirigami.Heading { level: 5; text: i18n("Account"); opacity: 0.8 }
-                    Repeater {
-                        model: root.ts.accounts || []
-                        delegate: PlasmaComponents3.RadioDelegate {
-                            required property var modelData
-                            Layout.fillWidth: true
-                            text: modelData.label + (modelData.tailnet && modelData.tailnet !== modelData.label ? " · " + modelData.tailnet : "")
-                            checked: modelData.selected
-                            enabled: !root.busy
-                            onClicked: if (!modelData.selected) root.act("switch " + root.sq(modelData.id))
-                        }
-                    }
-                }
-
-                // Exit node.
-                ColumnLayout {
-                    visible: root.running && root.exitOptions.length > 0
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Kirigami.Units.largeSpacing
-                    Layout.rightMargin: Kirigami.Units.largeSpacing
-                    spacing: 0
-                    Kirigami.Heading { level: 5; text: i18n("Exit node"); opacity: 0.8 }
-                    PlasmaComponents3.RadioDelegate {
-                        Layout.fillWidth: true
-                        text: i18n("None (direct)")
-                        checked: !root.ts.exitNode
-                        enabled: !root.busy
-                        onClicked: if (root.ts.exitNode) root.act("exitnode ''")
-                    }
-                    Repeater {
-                        model: root.exitOptions
-                        delegate: PlasmaComponents3.RadioDelegate {
-                            required property var modelData
-                            Layout.fillWidth: true
-                            text: modelData.name
-                            checked: modelData.exitNode
-                            enabled: !root.busy
-                            onClicked: if (!modelData.exitNode) root.act("exitnode " + root.sq(modelData.ip))
-                        }
-                    }
-                }
-
-                // Machines.
-                ColumnLayout {
-                    visible: root.running
-                    Layout.fillWidth: true
-                    spacing: 0
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: Kirigami.Units.largeSpacing
-                        Layout.rightMargin: Kirigami.Units.largeSpacing
-                        Kirigami.Heading { level: 5; text: i18n("Machines"); opacity: 0.8; Layout.fillWidth: true }
-                        PlasmaComponents3.CheckBox {
-                            text: i18n("Show offline")
-                            checked: Plasmoid.configuration.showOffline
-                            onToggled: Plasmoid.configuration.showOffline = checked
-                        }
-                    }
-                    Repeater {
-                        model: root.shownPeers
-                        delegate: PlasmaComponents3.ItemDelegate {
-                            id: peerRow
-                            required property var modelData
-                            Layout.fillWidth: true
-                            onClicked: root.copy(modelData.ip, modelData.ip)
-                            PlasmaComponents3.ToolTip.text: i18n("Click to copy %1", modelData.ip)
-                            PlasmaComponents3.ToolTip.visible: hovered
-                            PlasmaComponents3.ToolTip.delay: Kirigami.Units.toolTipDelay
-                            contentItem: RowLayout {
-                                Kirigami.Icon {
-                                    source: root.osIcon(peerRow.modelData.os)
-                                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                                    Layout.preferredHeight: Layout.preferredWidth
-                                    opacity: peerRow.modelData.online ? 1 : 0.4
-                                }
-                                ColumnLayout {
-                                    spacing: 0
-                                    Layout.fillWidth: true
-                                    PlasmaComponents3.Label {
-                                        text: peerRow.modelData.name + (peerRow.modelData.exitNode ? "  " + i18n("(exit node)") : "")
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                        opacity: peerRow.modelData.online ? 1 : 0.6
-                                    }
-                                    PlasmaComponents3.Label {
-                                        text: peerRow.modelData.ip + (peerRow.modelData.online ? "" : " · " + i18n("offline"))
-                                        font: Kirigami.Theme.smallFont
-                                        opacity: 0.6
-                                    }
-                                }
-                                PlasmaComponents3.ToolButton {
-                                    id: peerMore
-                                    icon.name: "overflow-menu"
-                                    onClicked: peerMenu.popup(peerMore, 0, peerMore.height)
-                                    PlasmaComponents3.Menu {
-                                        id: peerMenu
-                                        PlasmaComponents3.MenuItem { text: i18n("Copy IP"); icon.name: "edit-copy"; onTriggered: root.copy(peerRow.modelData.ip, peerRow.modelData.ip) }
-                                        PlasmaComponents3.MenuItem { text: i18n("Copy name"); icon.name: "edit-copy"; onTriggered: root.copy(peerRow.modelData.name, peerRow.modelData.name) }
-                                        PlasmaComponents3.MenuItem {
-                                            text: i18n("Copy DNS name"); icon.name: "edit-copy"
-                                            enabled: peerRow.modelData.dns !== ""
-                                            onTriggered: root.copy(peerRow.modelData.dns, peerRow.modelData.dns)
-                                        }
-                                        PlasmaComponents3.MenuSeparator {}
-                                        PlasmaComponents3.MenuItem {
-                                            text: i18n("Send files…"); icon.name: "document-send"
-                                            enabled: root.ts.self.fileSharing && peerRow.modelData.taildrop && peerRow.modelData.online
-                                            onTriggered: { root.sendTo = peerRow.modelData.name; filePicker.open() }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    fullRepresentation: Popup { w: root }
 }

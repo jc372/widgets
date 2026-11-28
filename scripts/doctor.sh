@@ -10,7 +10,7 @@ section() { printf '\n## %s\n' "$1"; }
 plasmoids="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids"
 
 {
-echo "# omarchy-plasma-widgets doctor — $(date -Iseconds)"
+echo "# Widgets (KDE Plasma) doctor — $(date -Iseconds)"
 section "System"
 . /etc/os-release 2>/dev/null; echo "distro: ${PRETTY_NAME:-?}"
 echo "arch: $(uname -m), kernel $(uname -r)"

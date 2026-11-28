@@ -1,5 +1,5 @@
 #!/bin/bash
-# Publish a GitHub release with one .plasmoid download per widget, and notes that say what each
+# Publish a GitHub release with individual .plasmoids and an installer bundle, and notes that say what each
 # one does and how to install it. Widgets keep their own versions; the release tag is the date.
 #
 #   scripts/release.sh                  a pre-release tagged with today's date (YYYY.MM.DD)
@@ -24,19 +24,21 @@ git fetch -q
 [[ $(git rev-parse HEAD) == $(git rev-parse '@{u}') ]] || { echo "release.sh: push first (HEAD isn't origin's)" >&2; exit 1; }
 
 rm -rf dist
-mapfile -t files < <(scripts/package.sh)
+artifacts=$(scripts/package.sh)
+mapfile -t files <<<"$artifacts"
 notes=$(mktemp); trap 'rm -f "$notes"' EXIT
 {
   echo "Download only the widgets you want. Each \`.plasmoid\` installs on its own:"
   echo "right-click the panel → Add Widgets… → Get New → Install Widget From Local File, or"
   echo "\`kpackagetool6 -t Plasma/Applet -i <file>.plasmoid\`."
   echo
-  echo "Or clone the repo and run \`scripts/install.sh\`, which lets you tick the ones you want and puts them in the"
-  echo "system tray."
+  echo "For the full collection, download \`widgets-installer.tar.gz\`, extract it, and run \`./scripts/install.sh\`"
+  echo "from the extracted \`widgets-installer\` directory. The checklist lets you choose which widgets to put in the KDE Plasma system tray."
   echo
   echo "| Widget | Version | What it does | Download |"
   echo "|---|---|---|---|"
   for f in "${files[@]}"; do
+    [[ $f == *.plasmoid ]] || continue
     name=$(basename "$f" | sed -E 's/-[0-9][^-]*\.plasmoid$//')
     m=plasmoids/$name/metadata.json
     req=$(jq -r '."X-JC372-Requires" // empty' "$m")

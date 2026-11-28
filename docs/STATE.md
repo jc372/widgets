@@ -162,6 +162,7 @@ As of: 2026-11-27
 | Machine | Distro | Arch | Plasma | Omarchy | Agents | Power | Tailscale | Update |
 |---|---|---|---|---|---|---|---|---|
 | jc-asus-zenbooka16 | Omarchy + Plasma | aarch64 | 6.8.0 | yes (and forced KDE mode) | loads, data ok | loads, data ok | loads, data ok | loads |
+| jc | CachyOS with KDE Plasma | x86_64 | version pending | no | coverage pending | coverage pending | coverage pending | n/a |
 | (Ethan) | Bazzite | x86_64 | | no | sign-in being fixed | buttons fixed in 1.1.2? | | n/a |
 
 ## In flight
@@ -190,5 +191,5 @@ As of: 2026-11-27
 - Optionally an inline sign-in via a stdin relay.
 - Later: install and run models from the widget (Omarchy's `omarchy-local-ai` catalog, GPU machines only), and pi
   as an alternative to opencode for local models.
-- First public release: make the repo public, attach `dist/agents-1.0.0.plasmoid` and `dist/power-1.0.0.plasmoid` to a GitHub release, optionally
-  upload to store.kde.org.
+- First public release: publish all current individual packages and `widgets-installer.tar.gz` using `scripts/release.sh`.
+  CachyOS testing was reported by jc. Its Plasma version and feature coverage are pending in the test log.

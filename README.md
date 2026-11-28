@@ -1,20 +1,30 @@
-# Omarchy Plasma widgets
+# Widgets
 
-KDE Plasma 6 widgets for running Plasma alongside [Omarchy](https://omarchy.org) on the same machine. They bring
-Omarchy desktop features into Plasma by calling Omarchy's own scripts, so both desktops show the same data and
-change the same settings.
+**Desktop widgets for KDE Plasma 6.** Add live system details, battery controls, AI agent usage, and network tools to the Plasma system tray or panel.
 
-They work on any KDE Plasma 6 machine, x86 or ARM: Arch, CachyOS, Fedora/Bazzite and so on.
+[Downloads and releases](https://github.com/jc372/omarchy-plasma-widgets/releases) · [Installation](#install-on-kde-plasma) · [Widgets](#whats-included)
 
-- **With Omarchy installed**, they use the machine's own Omarchy scripts, so Omarchy and Plasma share one set of
-  data and settings.
-- **Without Omarchy** ("KDE mode"), Agents runs a bundled copy of Omarchy's agent usage and account scripts, with
-  small KDE replacements for Omarchy's desktop helpers. Power reads `upower`, `powerprofilesctl` and `/proc`
-  directly. Omarchy-only extras, such as making Omarchy themes and plugins, are hidden.
+## KDE Plasma compatibility
 
-This is an unofficial community project. It is not made or endorsed by the Omarchy project.
+| Tested environment | KDE Plasma version |
+| --- | --- |
+| Omarchy with KDE Plasma (ARM64) | 6.8.0 |
+| CachyOS with KDE Plasma (x86-64) | Version pending in the test log |
+| Bazzite KDE (x86-64) | Version pending in the test log |
 
-## Widgets
+See the [test notes](docs/STATE.md#tested-on) for feature coverage.
+
+On an Omarchy installation, compatible widgets share Omarchy's data and settings. On other KDE Plasma installations, Agents uses bundled collectors and KDE desktop helpers. Omarchy Update requires Omarchy. Widgets is an independent project inspired in part by Omarchy.
+
+## What's included
+
+### Shrew
+
+A live dashboard for your whole computer. The tray shrew's whiskers track CPU and memory use, and the icon changes color at a temperature limit. Open it for live charts, process heatmaps, per-core and per-GPU activity, battery and power history, network traffic, fans, and temperature sensors. Storage covers disk activity, a browsable disk map, and SMART drive health when UDisks exposes it. The System tab gathers hardware, firmware, kernel, and desktop details with a **Copy details** action. Requires Python 3.
+
+![Shrew dashboard showing a computer summary, usage charts, disk activity, network traffic, and temperature](docs/screenshots/shrew-overview.png)
+
+[More Shrew screenshots](docs/screenshots/README.md)
 
 ### Agents
 
@@ -87,54 +97,54 @@ Omarchy's update indicator: it checks with `omarchy-update-available` every 6 ho
 updates are waiting, and its popup lists them and runs `omarchy-update` in Omarchy's terminal. On other distros it
 isn't installed, because they have their own updater (Discover on KDE).
 
-## Install
+## Install on KDE Plasma
 
-**Pick and install from the repo** (also how you upgrade: pull and run it again):
+Open [Releases](https://github.com/jc372/omarchy-plasma-widgets/releases) and choose a download.
 
-    git clone https://github.com/jc372/omarchy-plasma-widgets
-    cd omarchy-plasma-widgets
-    scripts/install.sh
+| Download | Use it to |
+| --- | --- |
+| **`widgets-installer.tar.gz`** | Choose one or more widgets in a terminal checklist, install or upgrade them for your user, and add them to the Plasma tray. |
+| **Individual `.plasmoid`** | Install just one widget from Plasma's widget picker. |
 
-It shows a checklist of the widgets, with what each one does and whether it's installed or has an update:
+### Installer bundle
 
-    › [x] 1. Agents  new · 1.2.0
-           AI coding agent usage limits, sign-ins and local model servers ...
-      [x] 2. Power  installed 1.2.2 → 1.2.3
-      [ ] 3. Tailscale  new · 1.1.0
-      [-] 4. Omarchy Update  not available: needs omarchy-update-available
+Extract the archive and run the installer from a terminal in your Plasma session. It requires Bash, `jq`, and Plasma's `kpackagetool6`. The archive contains the installer and the widget files.
 
-↑/↓ (or j/k) move, space or the number toggles, `a` ticks all, `n` none, enter installs, q quits. On a first
-install everything this machine can run is ticked, except new widgets marked "off by default" (Shrew, the system monitor);
-after that, what you already have is. Installed widgets you
-untick are left as they are. A widget whose requirement is missing can't be ticked: Omarchy Update needs Omarchy,
-and Tailscale needs `tailscale`.
+```sh
+tar -xzf widgets-installer.tar.gz
+cd widgets-installer
+./scripts/install.sh
+```
 
-Without asking: `scripts/install.sh --all` (everything, including the off-by-default ones), or name or number them
-(`scripts/install.sh power 3`). `scripts/install.sh --list` prints the numbered list. Run from a script or pipe, it
-installs the first-install defaults plus anything already installed.
+The checklist reads each widget's name, description, version, and requirements from its metadata. Use **↑/↓** or **j/k** to move, **Space** or a number to toggle, **a** for all available widgets, **n** for none, **Enter** to install, or **q** to quit. Entries with a missing required command are disabled.
 
-The installer installs for your user, enables the widgets in the **system tray**, and reloads Plasma once. In the
-tray they behave like Plasma's own entries: right-click the tray arrow → **Configure System Tray → Entries** to set
-each one to *Always shown*, *Shown when relevant*, *Always hidden* or *Disabled*. Re-running the installer keeps
-those choices, including a widget you disabled. Each widget also has its own settings: right-click it → Configure…
-In the tray, Omarchy Update stays out of sight until an update is waiting (with *Shown when relevant*, the default).
+On a first run, available widgets are selected by default except Shrew, which you can tick. On later interactive runs, installed widgets are preselected. Unticking an installed widget leaves it installed. The installer applies changes for your user, enables the selected widgets in the system tray, and reloads Plasma once. Re-running it from a newer bundle upgrades the selected widgets and keeps your tray visibility preferences.
 
-`--panel` puts them directly on the panel instead of the tray; `--no-panel` installs without placing them.
+- `./scripts/install.sh --list` shows all widgets and their availability.
+- `./scripts/install.sh monitor power` installs Shrew and Power directly. Use the widget names in parentheses from `--list`.
+- `./scripts/install.sh --all` installs every available widget, including Shrew.
+- `--panel` puts selected widgets directly on the first panel. `--no-panel` keeps the current placement.
+- Without a terminal, the default selection includes the first-install defaults and already-installed widgets.
 
-**Download just one:** each release on the Releases page has one `<widget>-<version>.plasmoid` per widget, and its
-notes say what each does. Download the ones you want, then right-click the panel →
-Add Widgets… → Get New → Install Widget From Local File, or run
-`kpackagetool6 -t Plasma/Applet -i <file>.plasmoid`.
+To manage visibility, right-click the tray arrow and open **Configure System Tray → Entries**.
 
-**To remove one:** right-click it → Remove, then `kpackagetool6 -t Plasma/Applet -r com.github.jc372.<widget>`.
+### Individual widget
+
+Download the desired `.plasmoid`. Right-click the Plasma panel → **Add Widgets → Get New → Install Widget From Local File**, then select the download. Add it from the widget picker or enable it in the system tray. From a terminal:
+
+```sh
+kpackagetool6 -t Plasma/Applet -i <file>.plasmoid
+```
+
+Use the bundle if you want the installer to register Shrew's custom KWin taskbar icon. To uninstall, remove the widget from the panel or tray, then run `kpackagetool6 -t Plasma/Applet -r com.github.jc372.<id>`.
 
 ## Development
 
     scripts/install.sh --link     # symlink the repo into Plasma, so edits go live after a shell restart
     scripts/check.sh              # each widget loads without QML errors (needs a Plasma session)
     scripts/doctor.sh             # a diagnostics report to attach to an issue
-    scripts/package.sh            # dist/<widget>-<version>.plasmoid for a release
-    scripts/release.sh            # a GitHub pre-release (tag YYYY.MM.DD) with every widget's .plasmoid
+    scripts/package.sh            # individual packages and the installer archive in dist/
+    scripts/release.sh            # a GitHub pre-release (tag YYYY.MM.DD) with individual packages and the installer bundle
     scripts/vendor-omarchy.sh     # refresh the bundled Omarchy agent scripts (pinned commit)
     AGENTS_MODE=kde ...           # force KDE mode on an Omarchy machine, for testing
 

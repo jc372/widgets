@@ -1,8 +1,8 @@
-# Omarchy Plasma widgets — agent instructions
+# Widgets — agent instructions
 
-KDE Plasma 6 widgets (plasmoids) that bring Omarchy desktop features into a Plasma session running on an Omarchy
-machine. They call Omarchy's own scripts and never reimplement them. Repo `jc372/omarchy-plasma-widgets`, owned by
-jc.
+Widgets is a collection of KDE Plasma 6 widgets maintained by jc. Several widgets are inspired by Omarchy
+and reuse its scripts when available. The current checkout uses the GitHub repository
+`jc372/omarchy-plasma-widgets`.
 
 Shared rules for all projects come from the AIShare `RULES.md` in your user-level context. This file adds only what is
 specific to this project and wins where it is more specific.
@@ -13,7 +13,7 @@ specific to this project and wins where it is more specific.
     scripts/install.sh --link [widget...] # dev install: symlink into ~/.local/share/plasma/plasmoids
     systemctl --user restart plasma-plasmashell.service   # reload the panel after an edit
     scripts/package.sh [widget...]        # dist/<widget>-<version>.plasmoid
-    scripts/release.sh [--final] [tag]    # GitHub release, one .plasmoid per widget, notes from metadata
+    scripts/release.sh [--final] [tag]    # GitHub release with individual packages and the installer bundle
 
 `check.sh` needs a running Plasma session. Screenshots don't work from an agent under KWin (no wlr screencopy, and
 the KWin screenshot D-Bus interface is restricted), so visual checks are the user's. Say so in your report.

@@ -177,7 +177,11 @@ As of: 2026-11-27
 |---|---|---|---|---|---|---|---|---|
 | ASUS Zenbook A16 (Snapdragon X2 Elite) | Omarchy + Plasma | aarch64 | 6.8.0 | yes (and forced KDE mode) | loads, data ok | loads, data ok | loads, data ok | loads |
 | jc | CachyOS with KDE Plasma | x86_64 | version pending | no | coverage pending | coverage pending | coverage pending | n/a |
-| ebott9066 | Bazzite | x86_64 | | no | sign-in being fixed | buttons fixed in 1.1.2? | | n/a |
+| Bazzite KDE test machine | Bazzite 45 (Kinoite) | x86_64 | 6.8.3 | no | sign-in being fixed | buttons fixed in 1.1.2? | | n/a |
+
+On Bazzite 45 KDE, the Shrew `2026.11.28-1` Arch package metadata and file list were readable. The host had no `pacman` and no Arch test environment was available, so package installation remains unverified.
+
+Quick Wheel 1.2.1 uses the shared pages from Agents 1.3.1 and Power 1.3.0. Codex Bar is a separate GTK utility.
 
 ## In flight
 

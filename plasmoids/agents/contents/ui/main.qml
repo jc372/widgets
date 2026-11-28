@@ -30,6 +30,8 @@ PlasmoidItem {
     property string assetsDir: ""
     property string mode: ""   // omarchy | kde
     readonly property bool onOmarchy: mode === "omarchy"
+    // In the system tray: icon only (the tray sizes and hides it), and the tray draws the popup's title.
+    readonly property bool inTray: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading) !== 0
     readonly property bool hasNerdFont: Qt.fontFamilies().indexOf("JetBrainsMono Nerd Font") >= 0
 
     // Coding agent made for each subscription (Omarchy's harness map).
@@ -348,7 +350,7 @@ PlasmoidItem {
                      : compact.containsMouse ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
             }
             PlasmaComponents3.Label {
-                visible: root.worst !== null && Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+                visible: !root.inTray && root.worst !== null && Plasmoid.formFactor === PlasmaCore.Types.Horizontal
                 text: root.worst ? Math.round(root.worst.percent * 100) + "%" : ""
                 color: root.nearLimit ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
             }
@@ -373,7 +375,11 @@ PlasmoidItem {
                 ColumnLayout {
                     spacing: 0
                     Layout.fillWidth: true
-                    Kirigami.Heading { level: 3; text: root.view === "add" ? i18n("Add an agent") : i18n("Agents") }
+                    Kirigami.Heading {
+                        level: 3
+                        visible: !root.inTray || root.view === "add"
+                        text: root.view === "add" ? i18n("Add an agent") : i18n("Agents")
+                    }
                     PlasmaComponents3.Label {
                         visible: root.view === "list"
                         opacity: 0.7

@@ -19,6 +19,8 @@ PlasmoidItem {
     readonly property string stateScript: "'" + Qt.resolvedUrl("../code/state.sh").toString().replace("file://", "") + "'"
     readonly property string stateCmd: stateScript + " " + Plasmoid.configuration.historyHours
     readonly property string profileSh: "'" + Qt.resolvedUrl("../code/profile.sh").toString().replace("file://", "") + "'"
+    // In the system tray: icon only (the tray sizes and hides it), and the tray draws the popup's title.
+    readonly property bool inTray: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading) !== 0
     readonly property bool hasNerdFont: Qt.fontFamilies().indexOf("JetBrainsMono Nerd Font") >= 0
     readonly property string sourceCmd: "busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery"
 
@@ -151,7 +153,7 @@ PlasmoidItem {
                 color: compact.containsMouse ? Kirigami.Theme.highlightColor : root.lowColor()
             }
             PlasmaComponents3.Label {
-                visible: root.present && Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+                visible: !root.inTray && root.present && Plasmoid.formFactor === PlasmaCore.Types.Horizontal
                          && (Plasmoid.configuration.showPercentage || Plasmoid.configuration.showRate)
                 text: [Plasmoid.configuration.showPercentage ? root.b.percentage : "",
                        Plasmoid.configuration.showRate && root.b.rate && root.s.onBattery ? root.b.rate : ""]
@@ -174,7 +176,8 @@ PlasmoidItem {
         header: PlasmaExtras.PlasmoidHeading {
             RowLayout {
                 anchors.fill: parent
-                Kirigami.Heading { level: 3; text: i18n("Power"); Layout.fillWidth: true }
+                Kirigami.Heading { level: 3; text: i18n("Power"); visible: !root.inTray }
+                Item { Layout.fillWidth: true }
                 PlasmaComponents3.ToolButton {
                     icon.name: "view-statistics"
                     onClicked: { root.run("setsid -f kinfocenter kcm_energyinfo"); root.expanded = false }

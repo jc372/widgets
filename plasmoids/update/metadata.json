@@ -1,17 +1,23 @@
 {
-    "KPlugin": {
-        "Authors": [{ "Name": "jc372" }],
-        "BugReportUrl": "https://github.com/jc372/omarchy-plasma-widgets/issues",
-        "Category": "System Information",
-        "Description": "Shows when Omarchy updates are waiting and runs omarchy-update. Omarchy only: other distros have their own updater.",
-        "Icon": "system-software-update",
-        "Id": "com.github.jc372.update",
-        "License": "MIT",
-        "Name": "Omarchy Update",
-        "Version": "1.0.0",
-        "Website": "https://github.com/jc372/omarchy-plasma-widgets"
-    },
-    "KPackageStructure": "Plasma/Applet",
-    "X-Plasma-API-Minimum-Version": "6.0",
-    "X-JC372-Requires": "omarchy-update-available"
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "jc372"
+      }
+    ],
+    "BugReportUrl": "https://github.com/jc372/omarchy-plasma-widgets/issues",
+    "Category": "System Information",
+    "Description": "Shows when Omarchy updates are waiting and runs omarchy-update. Omarchy only: other distros have their own updater.",
+    "Icon": "system-software-update",
+    "Id": "com.github.jc372.update",
+    "License": "MIT",
+    "Name": "Omarchy Update",
+    "Version": "1.1.0",
+    "Website": "https://github.com/jc372/omarchy-plasma-widgets"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-JC372-Requires": "omarchy-update-available",
+  "X-Plasma-NotificationArea": "true",
+  "X-Plasma-NotificationAreaCategory": "SystemServices"
 }

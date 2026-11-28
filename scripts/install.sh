@@ -1,10 +1,13 @@
 #!/bin/bash
-# Install or upgrade the widgets for the current user, reload Plasma, and put any widget
-# that isn't on a panel yet onto the first one. Safe to re-run (that's how you upgrade).
+# Install or upgrade the widgets for the current user, reload Plasma, and enable them in the
+# system tray, where Configure System Tray → Entries sets each to Always shown, Shown when
+# relevant, Always hidden or Disabled. Safe to re-run (that's how you upgrade); an entry you
+# disabled stays disabled.
 #
-#   scripts/install.sh               every widget
+#   scripts/install.sh               every widget, in the system tray
 #   scripts/install.sh agents        only the named widget(s)
-#   scripts/install.sh --no-panel    install without touching the panel
+#   scripts/install.sh --panel       put them directly on the first panel instead of the tray
+#   scripts/install.sh --no-panel    install without touching the tray or panel
 #   scripts/install.sh --link        symlink instead of copying, for development: repo edits go live
 #                                    after a plasmashell restart
 #
@@ -13,12 +16,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-link=false panel=true names=()
+link=false panel=true place=tray names=()
 for a in "$@"; do
   case $a in
     --link) link=true ;;
     --no-panel) panel=false ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    --panel) place=panel ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) names+=("$a") ;;
   esac
 done
@@ -59,46 +63,77 @@ for name in "${names[@]}"; do
   fi
 done
 
-# Reload Plasma so it sees new or changed widgets.
-if pgrep -x plasmashell >/dev/null; then
-  echo "reloading the Plasma panel…"
+# Restart Plasma once, safely: clear systemd's start-rate counter first (repeated restarts would
+# otherwise hit its limit and leave no panel), fall back to starting plasmashell directly, and
+# wait until its panels are back.
+restart_plasma() {
+  echo "reloading Plasma…"
+  systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null
   if ! systemctl --user restart plasma-plasmashell.service 2>/dev/null; then
     kquitapp6 plasmashell 2>/dev/null || true
     (setsid plasmashell >/dev/null 2>&1 &)
   fi
-  # Wait until Plasma answers and its panels have loaded (up to ~30 s).
   for _ in $(seq 60); do
     n=$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'print(panels().length)' 2>/dev/null | grep -oE '[0-9]+' | head -1)
-    [[ ${n:-0} -gt 0 ]] && break
+    [[ ${n:-0} -gt 0 ]] && return 0
     sleep 0.5
   done
-else
-  echo "Plasma isn't running; log in to Plasma and re-run this to add the widgets to a panel."
+  if ! pgrep -x plasmashell >/dev/null; then
+    echo "Plasma didn't come back; starting it again…"
+    systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null
+    systemctl --user start plasma-plasmashell.service 2>/dev/null || (setsid plasmashell >/dev/null 2>&1 &)
+  fi
+}
+
+if ! pgrep -x plasmashell >/dev/null; then
+  echo "Plasma isn't running; log in to Plasma and re-run this to place the widgets."
   exit 0
 fi
+# Placing on a panel needs Plasma to know the new widgets first; the tray only needs its
+# settings written, and picks them up on the one restart afterwards.
+if ! $panel || [[ $place == panel ]]; then
+  restart_plasma
+  $panel || exit 0
+fi
 
-$panel || exit 0
-# Add each widget that isn't on any panel yet to the first panel.
-((${#ids[@]})) || exit 0
+# Place the widgets: in the system tray (default), or on the first panel with --panel.
 list=$(printf '"%s",' "${ids[@]}")
-script="var ids = [${list%,}], p = panels(), out = [];
-if (p.length === 0) { print('no panel'); } else {
+script="var ids = [${list%,}], place = '$place', out = [], p = panels(), trays = [];
+for (var i = 0; i < p.length; i++) { var t = p[i].widgets('org.kde.plasma.systemtray'); for (var k = 0; k < t.length; k++) trays.push(t[k]); }
+function onPanels(id) { var found = []; for (var j = 0; j < p.length; j++) { var w = p[j].widgets(id); for (var k = 0; k < w.length; k++) found.push(w[k]); } return found; }
+if (p.length === 0) { print('no panel'); }
+else if (place === 'tray' && trays.length > 0) {
+  var tray = trays[0]; tray.currentConfigGroup = ['General'];
+  function items(key) { var v = tray.readConfig(key); return v ? String(v).split(',').filter(function(x) { return x !== ''; }) : []; }
+  var extra = items('extraItems'), known = items('knownItems');
   for (var i = 0; i < ids.length; i++) {
-    var found = false;
-    for (var j = 0; j < p.length; j++) { var w = p[j].widgets(); for (var k = 0; k < w.length; k++) if (w[k].type === ids[i]) found = true; }
-    if (!found) {
-      var added = null;
-      try { added = p[0].addWidget(ids[i]); } catch (e) { out.push('could not add ' + ids[i] + ': ' + e); continue; }
-      out.push(added ? 'added to panel  ' + ids[i] : 'could not add ' + ids[i] + ' (is the panel layout locked? right-click the desktop → Unlock Widgets)');
-    }
-    else out.push('already on a panel  ' + ids[i]);
+    var id = ids[i];
+    if (extra.indexOf(id) >= 0) out.push('in the tray       ' + id);
+    else if (known.indexOf(id) >= 0) out.push('left disabled     ' + id + ' (you disabled it in the tray settings)');
+    else { extra.push(id); known.push(id); out.push('added to tray     ' + id); }
+    var dup = onPanels(id);
+    for (var d = 0; d < dup.length; d++) { dup[d].remove(); out.push('moved off panel   ' + id); }
   }
-  print(out.join('\n'));
-}"
+  tray.writeConfig('extraItems', extra); tray.writeConfig('knownItems', known);
+}
+else {
+  if (place === 'tray') out.push('no system tray found; adding to the panel instead');
+  for (var i = 0; i < ids.length; i++) {
+    if (onPanels(ids[i]).length > 0) { out.push('already on panel  ' + ids[i]); continue; }
+    var added = null;
+    try { added = p[0].addWidget(ids[i]); } catch (e) { out.push('could not add ' + ids[i] + ': ' + e); continue; }
+    out.push(added ? 'added to panel    ' + ids[i] : 'could not add ' + ids[i] + ' (is the panel layout locked? right-click the desktop → Unlock Widgets)');
+  }
+}
+print(out.join('\\n'));"
 if out=$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$script" 2>&1); then
   sed -E 's/^s "//; s/"$//; s/\\n/\n/g' <<<"$out"
 else
-  echo "Couldn't add the widgets to a panel: $out"
-  echo "Add them by hand: right-click the panel → Add Widgets… → search for Agents and Power."
+  echo "Couldn't place the widgets: $out"
+  echo "Enable them by hand: right-click the tray arrow → Configure System Tray → Entries."
   exit 1
+fi
+if [[ $place == tray ]]; then
+  restart_plasma   # loads the new widget versions and the tray's newly enabled entries
+  echo "Set each one in the tray: right-click the tray arrow → Configure System Tray → Entries."
 fi

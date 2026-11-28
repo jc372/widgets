@@ -25,6 +25,8 @@ PlasmoidItem {
     readonly property bool available: state_.available === true
     readonly property bool editMode: Plasmoid.containment && Plasmoid.containment.corona
                                      ? Plasmoid.containment.corona.editMode : false
+    // In the system tray: icon only (the tray sizes and hides it), and the tray draws the popup's title.
+    readonly property bool inTray: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading) !== 0
     readonly property bool hasNerdFont: Qt.fontFamilies().indexOf("JetBrainsMono Nerd Font") >= 0
 
     function check() {
@@ -76,7 +78,8 @@ PlasmoidItem {
 
     compactRepresentation: MouseArea {
         id: compact
-        readonly property bool shown: root.available || root.editMode || root.updating
+        // On a panel it takes no space without updates; in the tray, "Shown when relevant" does that.
+        readonly property bool shown: root.inTray || root.available || root.editMode || root.updating
         Layout.minimumWidth: shown ? row.implicitWidth : 0
         Layout.preferredWidth: shown ? row.implicitWidth : 0
         Layout.maximumWidth: shown ? -1 : 0
@@ -114,7 +117,8 @@ PlasmoidItem {
         header: PlasmaExtras.PlasmoidHeading {
             RowLayout {
                 anchors.fill: parent
-                Kirigami.Heading { level: 3; text: i18n("Omarchy Update"); Layout.fillWidth: true }
+                Kirigami.Heading { level: 3; text: i18n("Omarchy Update"); visible: !root.inTray }
+                Item { Layout.fillWidth: true }
                 PlasmaComponents3.BusyIndicator {
                     visible: root.checking
                     Layout.preferredHeight: Kirigami.Units.iconSizes.medium; Layout.preferredWidth: Layout.preferredHeight

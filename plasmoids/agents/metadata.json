@@ -12,9 +12,11 @@
     "Id": "com.github.jc372.agents",
     "License": "MIT",
     "Name": "Agents",
-    "Version": "1.1.4",
+    "Version": "1.2.0",
     "Website": "https://github.com/jc372/omarchy-plasma-widgets"
   },
   "KPackageStructure": "Plasma/Applet",
-  "X-Plasma-API-Minimum-Version": "6.0"
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-NotificationArea": "true",
+  "X-Plasma-NotificationAreaCategory": "SystemServices"
 }

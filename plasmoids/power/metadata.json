@@ -12,9 +12,11 @@
     "Id": "com.github.jc372.power",
     "License": "MIT",
     "Name": "Power",
-    "Version": "1.1.2",
+    "Version": "1.2.0",
     "Website": "https://github.com/jc372/omarchy-plasma-widgets"
   },
   "KPackageStructure": "Plasma/Applet",
-  "X-Plasma-API-Minimum-Version": "6.0"
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-NotificationArea": "true",
+  "X-Plasma-NotificationAreaCategory": "Hardware"
 }

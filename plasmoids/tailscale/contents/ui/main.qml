@@ -31,6 +31,8 @@ PlasmoidItem {
     property string sendTo: ""           // peer whose files are being picked
     property int runCount: 0
 
+    // In the system tray: icon only (the tray sizes and hides it), and the tray draws the popup's title.
+    readonly property bool inTray: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading) !== 0
     readonly property bool running: ts.backend === "Running"
     readonly property bool needsLogin: ts.backend === "NeedsLogin"
     readonly property var onlinePeers: (ts.peers || []).filter(function(p) { return p.online })
@@ -166,7 +168,7 @@ PlasmoidItem {
                 ColumnLayout {
                     spacing: 0
                     Layout.fillWidth: true
-                    Kirigami.Heading { level: 3; text: "Tailscale" }
+                    Kirigami.Heading { level: 3; text: "Tailscale"; visible: !root.inTray }
                     PlasmaComponents3.Label {
                         opacity: 0.7
                         font: Kirigami.Theme.smallFont

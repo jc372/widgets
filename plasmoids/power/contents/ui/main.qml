@@ -163,8 +163,12 @@ PlasmoidItem {
 
     // ------------------------------------------------------------ popup
     fullRepresentation: PlasmaExtras.Representation {
+        id: popup
         Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-        Layout.preferredHeight: content.implicitHeight + header.implicitHeight + Kirigami.Units.largeSpacing * 2
+        // Sized from the content as laid out at its real width, so wrapped text counts; a
+        // screen too short for it scrolls instead of cutting the bottom off.
+        Layout.preferredHeight: page.implicitHeight + (header ? header.implicitHeight : 0) + Kirigami.Units.smallSpacing
+        Layout.minimumHeight: Math.min(Layout.preferredHeight, Kirigami.Units.gridUnit * 18)
         collapseMarginsHint: true
 
         header: PlasmaExtras.PlasmoidHeading {
@@ -184,10 +188,17 @@ PlasmoidItem {
             }
         }
 
+        PlasmaComponents3.ScrollView {
+            id: scroll
+            anchors.fill: parent
+            contentWidth: availableWidth
+        Item {
+            id: page
+            width: scroll.availableWidth
+            implicitHeight: content.implicitHeight + Kirigami.Units.largeSpacing * 2
         ColumnLayout {
             id: content
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.largeSpacing
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Kirigami.Units.largeSpacing }
             spacing: Kirigami.Units.largeSpacing
 
             PlasmaExtras.PlaceholderMessage {
@@ -235,6 +246,42 @@ PlasmoidItem {
                         text: !root.b.time ? (root.s.onBattery ? i18n("draw") : i18n("charge rate"))
                             : root.s.onBattery ? i18n("%1 left", root.b.time) : i18n("%1 to full", root.b.time)
                     }
+                }
+            }
+
+            // Power profile switch.
+            ColumnLayout {
+                visible: (root.s.profiles || []).length > 0
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                Kirigami.Heading { level: 5; text: i18n("Power profile"); opacity: 0.8 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+                    Repeater {
+                        model: root.s.profiles || []
+                        delegate: PlasmaComponents3.ToolButton {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            display: PlasmaComponents3.AbstractButton.TextUnderIcon
+                            icon.name: root.profileIcon(modelData.name)
+                            text: root.profileLabel(modelData.name)
+                            checkable: true
+                            checked: modelData.active
+                            onClicked: root.setProfile(modelData.name)
+                        }
+                    }
+                }
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.7
+                    text: i18n("Remembered per power source. On battery: %1 · On AC: %2",
+                               root.profileLabel(root.s.saved.battery || "balanced"),
+                               root.profileLabel(root.s.saved.ac || "balanced"))
+                          + (Plasmoid.configuration.autoSwitch ? "" : " " + i18n("(auto-switch off)"))
                 }
             }
 
@@ -345,41 +392,8 @@ PlasmoidItem {
                 PlasmaComponents3.Label { text: (root.s.system || {}).memory || "—"; Layout.columnSpan: 3 }
             }
 
-            // Power profile switch.
-            ColumnLayout {
-                visible: (root.s.profiles || []).length > 0
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-                Kirigami.Heading { level: 5; text: i18n("Power profile"); opacity: 0.8 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Kirigami.Units.smallSpacing
-                    Repeater {
-                        model: root.s.profiles || []
-                        delegate: PlasmaComponents3.ToolButton {
-                            required property var modelData
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            display: PlasmaComponents3.AbstractButton.TextUnderIcon
-                            icon.name: root.profileIcon(modelData.name)
-                            text: root.profileLabel(modelData.name)
-                            checkable: true
-                            checked: modelData.active
-                            onClicked: root.setProfile(modelData.name)
-                        }
-                    }
-                }
-                PlasmaComponents3.Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    font: Kirigami.Theme.smallFont
-                    opacity: 0.7
-                    text: i18n("Remembered per power source. On battery: %1 · On AC: %2",
-                               root.profileLabel(root.s.saved.battery || "balanced"),
-                               root.profileLabel(root.s.saved.ac || "balanced"))
-                          + (Plasmoid.configuration.autoSwitch ? "" : " " + i18n("(auto-switch off)"))
-                }
-            }
+        }
+        }
         }
     }
 }

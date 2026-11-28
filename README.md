@@ -54,9 +54,9 @@ Battery, power draw and power profiles, modelled on Omarchy's power panel.
   can be turned off in the widget's settings (right-click → Configure Power…).
 - **Popup:**
   - charge, state (on battery, charging, charge limit reached, full), draw and time left or to full
+  - a **power profile switch** (Power Saver, Balanced, Performance), right under the battery
   - a **power draw / charge graph** from UPower's history, for the last 1, 4, 12 or 24 hours
   - capacity, charge cycles, charge limit, CPU and memory
-  - a **power profile switch** (Power Saver, Balanced, Performance)
   - links to Plasma's Energy information and Energy saving settings
 - **Profiles per power source:** a profile picked on battery is remembered for battery, and one picked on AC for AC,
   through `omarchy-powerprofiles-set`, the same as Omarchy. When you plug in or unplug, the widget applies the

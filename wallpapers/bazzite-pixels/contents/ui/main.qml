@@ -24,7 +24,9 @@ WallpaperItem {
         readonly property var plates: ({
             earth: Qt.resolvedUrl("EarthOrbit.jpg").toString(),
             hole: Qt.resolvedUrl("BlackHole.jpg").toString(),
-            nebula: Qt.resolvedUrl("Nebula.png").toString()
+            nebula: Qt.resolvedUrl("Nebula.png").toString(),
+            starship: Qt.resolvedUrl("Starship.png").toString(),
+            destination: Qt.resolvedUrl("DestinationGalaxy.jpg").toString()
         })
         readonly property real duration: 300
 
@@ -62,12 +64,14 @@ WallpaperItem {
                 return
             const ctx = getContext("2d")
             const cycle = Math.floor(elapsed / Scene.cycleLength)
-            // Leave the completed title on screen when the animation budget ends.
+            // Leave the starship at its destination when the animation budget ends.
             const phase = elapsed >= duration ? Scene.restPhase : elapsed % Scene.cycleLength
             Scene.draw(ctx, canvasSize.width, canvasSize.height, phase, cycle, {
                 earth: isImageLoaded(plates.earth) ? plates.earth : "",
                 hole: isImageLoaded(plates.hole) ? plates.hole : "",
-                nebula: isImageLoaded(plates.nebula) ? plates.nebula : ""
+                nebula: isImageLoaded(plates.nebula) ? plates.nebula : "",
+                starship: isImageLoaded(plates.starship) ? plates.starship : "",
+                destination: isImageLoaded(plates.destination) ? plates.destination : ""
             })
         }
     }

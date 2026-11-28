@@ -167,6 +167,57 @@ done
 
 ((${#ids[@]})) || { echo "Nothing to install."; exit 0; }
 
+# A widget that opens its own window (System Monitor's dashboard) belongs to plasmashell, so the
+# taskbar would show Plasma's icon for it. Its metadata can name the window and an icon:
+#   "X-JC372-WindowTitle": "Owl — System Monitor", "X-JC372-WindowIcon": "contents/icons/owl.svg"
+# Then the icon is installed as <id>, a hidden desktop entry <id>.desktop uses it, and a KWin rule
+# (stored under the widget's id, so re-runs update it) gives plasmashell's window with that exact
+# title that desktop entry, and so the icon.
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+window_rules=false
+for id in "${ids[@]}"; do
+  dir=$(grep -l "\"$id\"" plasmoids/*/metadata.json | head -1 | xargs dirname)
+  title=$(jq -r '."X-JC372-WindowTitle" // empty' "$dir/metadata.json")
+  icon=$(jq -r '."X-JC372-WindowIcon" // empty' "$dir/metadata.json")
+  [[ -n $title && -n $icon && -f $dir/$icon ]] || continue
+  mkdir -p "$data_home/icons/hicolor/scalable/apps" "$data_home/applications"
+  cp "$dir/$icon" "$data_home/icons/hicolor/scalable/apps/$id.svg"
+  cat > "$data_home/applications/$id.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=$(jq -r .KPlugin.Name "$dir/metadata.json")
+Comment=$(jq -r '.KPlugin.Description // ""' "$dir/metadata.json")
+Icon=$id
+Exec=plasmawindowed $id
+NoDisplay=true
+DESKTOP
+  if command -v kwriteconfig6 >/dev/null && command -v kreadconfig6 >/dev/null; then
+    kw() { kwriteconfig6 --file kwinrulesrc --group "$id" --key "$1" "$2"; }
+    kw Description "$(jq -r .KPlugin.Name "$dir/metadata.json") window icon (jc372 widgets)"
+    kw wmclass org.kde.plasmashell; kw wmclassmatch 1; kw wmclasscomplete false
+    kw title "$title"; kw titlematch 1
+    kw desktopfile "$id"; kw desktopfilerule 2
+    # The rule list is General/Order in current KWin (it migrates the older rules + count to it).
+    order=$(kreadconfig6 --file kwinrulesrc --group General --key Order)
+    rules=$(kreadconfig6 --file kwinrulesrc --group General --key rules)
+    if [[ ,$order,$rules, != *",$id,"* ]]; then
+      if [[ -n $order || -z $rules ]]; then
+        kwriteconfig6 --file kwinrulesrc --group General --key Order "${order:+$order,}$id"
+      else
+        rules=$rules,$id
+        kwriteconfig6 --file kwinrulesrc --group General --key rules "$rules"
+        kwriteconfig6 --file kwinrulesrc --group General --key count "$(tr ',' '\n' <<<"$rules" | grep -c .)"
+      fi
+    fi
+    window_rules=true
+    echo "window     $id: \"$title\" shows its own icon"
+  fi
+done
+if $window_rules; then
+  command -v kbuildsycoca6 >/dev/null && kbuildsycoca6 >/dev/null 2>&1 || true
+  busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
+fi
+
 # Restart Plasma once, safely: clear systemd's start-rate counter first (repeated restarts would
 # otherwise hit its limit and leave no panel), fall back to starting plasmashell directly, and
 # wait until its panels are back.

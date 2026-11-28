@@ -7,12 +7,12 @@
     ],
     "BugReportUrl": "https://github.com/jc372/omarchy-plasma-widgets/issues",
     "Category": "System Information",
-    "Description": "Open a live dashboard for CPU, memory, processes, disks, network and hardware sensors",
+    "Description": "Owl, a system monitor: a live dashboard for CPU, memory, GPU, battery, processes, disks, network, sensors and system details",
     "Icon": "utilities-system-monitor",
     "Id": "com.github.jc372.monitor",
     "License": "MIT",
-    "Name": "System Monitor",
-    "Version": "1.5.0",
+    "Name": "Owl",
+    "Version": "1.6.0",
     "Website": "https://github.com/jc372/omarchy-plasma-widgets"
   },
   "KPackageStructure": "Plasma/Applet",
@@ -20,5 +20,7 @@
   "X-Plasma-NotificationArea": "true",
   "X-Plasma-NotificationAreaCategory": "Hardware",
   "X-JC372-Requires": "python3",
-  "X-JC372-DefaultOff": "true"
+  "X-JC372-DefaultOff": "true",
+  "X-JC372-WindowTitle": "Owl — System Monitor",
+  "X-JC372-WindowIcon": "contents/icons/owl.svg"
 }

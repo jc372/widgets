@@ -104,7 +104,7 @@ It shows a checklist of the widgets, with what each one does and whether it's in
       [-] 4. Omarchy Update  not available: needs omarchy-update-available
 
 ↑/↓ (or j/k) move, space or the number toggles, `a` ticks all, `n` none, enter installs, q quits. On a first
-install everything this machine can run is ticked, except new widgets marked "off by default" (System Monitor);
+install everything this machine can run is ticked, except new widgets marked "off by default" (Owl, the system monitor);
 after that, what you already have is. Installed widgets you
 untick are left as they are. A widget whose requirement is missing can't be ticked: Omarchy Update needs Omarchy,
 and Tailscale needs `tailscale`.

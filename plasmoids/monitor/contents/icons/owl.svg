@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Owl, the System Monitor widget's window icon: an owl whose chest feathers form a load graph. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b5f97"/>
+      <stop offset="1" stop-color="#3a3d6b"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4efe3"/>
+      <stop offset="1" stop-color="#ddd3bd"/>
+    </linearGradient>
+    <radialGradient id="iris" cx="0.5" cy="0.45" r="0.55">
+      <stop offset="0" stop-color="#ffd36a"/>
+      <stop offset="1" stop-color="#f0a020"/>
+    </radialGradient>
+  </defs>
+  <!-- Body with ear tufts -->
+  <path d="M10 6 L21 17 Q32 13 43 17 L54 6 L56 30 Q56 58 32 58 Q8 58 8 30 Z" fill="url(#body)"/>
+  <!-- Facial disc -->
+  <path d="M14 30 Q14 19 23.5 19 Q29 19 32 23 Q35 19 40.5 19 Q50 19 50 30 Q50 39 40.5 39 Q35 39 32 35.5 Q29 39 23.5 39 Q14 39 14 30 Z" fill="url(#face)"/>
+  <!-- Eyes -->
+  <circle cx="23.5" cy="29" r="7" fill="url(#iris)"/>
+  <circle cx="40.5" cy="29" r="7" fill="url(#iris)"/>
+  <circle cx="23.5" cy="29" r="3.6" fill="#1f2238"/>
+  <circle cx="40.5" cy="29" r="3.6" fill="#1f2238"/>
+  <circle cx="22.2" cy="27.6" r="1.2" fill="#ffffff"/>
+  <circle cx="39.2" cy="27.6" r="1.2" fill="#ffffff"/>
+  <!-- Beak -->
+  <path d="M29.5 36 L34.5 36 L32 41 Z" fill="#f08a24"/>
+  <!-- Chest: feathers drawn as a load graph -->
+  <path d="M19 51 L24 47 L28 49 L33 43.5 L37 46.5 L45 41" fill="none" stroke="#73d9ac" stroke-width="2.6"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

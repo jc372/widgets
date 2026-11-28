@@ -11,7 +11,8 @@ import org.kde.kirigami as Kirigami
 PlasmoidItem {
     id: root
 
-    readonly property string monitorIcon: "utilities-system-monitor"
+    // Owl, in colour: the tray settings list and the dashboard window (see install.sh) use it.
+    readonly property string monitorIcon: localPath(Qt.resolvedUrl("../icons/owl.svg"))
     function shellQuote(value) {
         return "'" + String(value).replace(/'/g, "'\\''") + "'"
     }
@@ -40,10 +41,10 @@ PlasmoidItem {
 
     Plasmoid.icon: monitorIcon
     Plasmoid.status: hotSensors.length ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.ActiveStatus
-    toolTipMainText: hotSensors.length ? qsTr("System Monitor · High temperature") : qsTr("System Monitor")
+    toolTipMainText: hotSensors.length ? qsTr("Owl · High temperature") : qsTr("Owl")
     toolTipSubText: {
         if (!preview)
-            return qsTr("Open live system metrics and processes")
+            return qsTr("System monitor: open live metrics, processes and system details")
         const lines = [
             qsTr("CPU %1  ·  RAM %2").arg(previewCpu < 0 ? "—" : dashboard.percent(previewCpu))
                 .arg(preview.mem.MemTotal ? dashboard.percent(100 * (1 - preview.mem.MemAvailable / preview.mem.MemTotal)) : "—")
@@ -259,7 +260,7 @@ PlasmoidItem {
 
     fullRepresentation: Button {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 13
-        text: qsTr("Open System Monitor")
+        text: qsTr("Open Owl")
         onClicked: {
             root.expanded = false
             root.showMonitor()
@@ -270,7 +271,7 @@ PlasmoidItem {
         id: launcher
         Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium
         Layout.minimumHeight: Kirigami.Units.iconSizes.smallMedium
-        Accessible.name: qsTr("Open System Monitor")
+        Accessible.name: qsTr("Open Owl")
         hoverEnabled: true
         onContainsMouseChanged: {
             if (containsMouse && (!dashboard.visible || dashboard.paused) && Date.now() - root.previewReceived > 800)
@@ -278,18 +279,14 @@ PlasmoidItem {
         }
         onClicked: root.expanded = !root.expanded
 
-        MeterIcon {
+        OwlIcon {
             anchors.fill: parent
             readonly property var mem: root.preview ? root.preview.mem : null
-            readonly property var hottest: root.preview ? root.preview.temperatures[0] : null
             cpu: root.previewCpu < 0 ? -1 : root.previewCpu / 100
             memory: mem && mem.MemTotal ? 1 - mem.MemAvailable / mem.MemTotal : -1
-            // The hottest sensor against its limit (or 100 °C where it reports none).
-            heat: hottest ? hottest.value / (hottest.limit > 0 ? hottest.limit : 100) : -1
             hot: root.hotSensors.length > 0
             ink: Kirigami.Theme.textColor
             alert: Kirigami.Theme.negativeTextColor
-            opacity: launcher.containsMouse ? 1 : 0.92
         }
     }
 }

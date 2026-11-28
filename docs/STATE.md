@@ -134,6 +134,13 @@ As of: 2026-11-27
   it only redraws when a sample arrives (every 30 s with the dashboard closed). `Plasmoid.icon` stays
   `utilities-system-monitor` for the tray's settings list. Rendered offscreen at 22/32/48 px on dark and light.
   CPU cores default to bars.
+- **Owl 1.6.0** (System Monitor renamed, folder/id unchanged): jc chose the name and owl character. Tray icon
+  `ui/OwlIcon.qml`: an owl face in vector shapes, left pupil sized by CPU, right by memory, pupils and beak in the
+  negative colour at a temperature limit (replaces the bar meter, which read as signal strength). Window icon
+  `icons/owl.svg` (colour owl, chest feathers drawn as a graph), also `Plasmoid.icon`. The dashboard window is
+  plasmshell's (app id `org.kde.plasmashell`), so install.sh adds a KWin desktop-file rule keyed on the title
+  "Owl — System Monitor". Rule writing tested in a sandbox config for the `Order` and older `rules` formats.
+  Not yet seen: the taskbar showing the owl with the dashboard open.
 
 ## Tested on
 

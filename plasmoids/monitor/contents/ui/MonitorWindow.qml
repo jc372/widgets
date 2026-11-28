@@ -13,7 +13,8 @@ ApplicationWindow {
     height: 780
     minimumWidth: 680
     minimumHeight: 500
-    title: qsTr("System Monitor")
+    // KWin matches this title to give the window Owl's icon (install.sh); keep them in step.
+    title: qsTr("Owl — System Monitor")
     color: systemColors.window
     Material.theme: darkTheme ? Material.Dark : Material.Light
     Material.accent: accent
@@ -888,7 +889,7 @@ ApplicationWindow {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 3
-                Heading { text: qsTr("System Monitor"); font.pixelSize: 30 }
+                Heading { text: qsTr("Owl"); font.pixelSize: 30 }
                 Caption {
                     Layout.fillWidth: true
                     elide: Text.ElideRight

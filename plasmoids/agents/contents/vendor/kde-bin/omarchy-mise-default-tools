@@ -1,0 +1,4 @@
+#!/bin/bash
+# omarchy-mise-default-tools declares <tool>: Omarchy's list of preinstalled mise tools.
+# Without Omarchy there is none, so the sign-in script installs a CLI with `mise use -g`.
+exit 1

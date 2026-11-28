@@ -14,6 +14,11 @@ else
   export OMARCHY_PATH=$here/vendor/omarchy
   # Without Omarchy's own bin dir and its helpers on PATH, the bundled ones come first.
   PATH=$(tr ':' '\n' <<<"$PATH" | grep -vx "${OMARCHY_PATH}/bin" | paste -sd:)
+  # CLIs installed by mise (and mise itself) when the sign-in had to install them.
+  mise_data=${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}
+  for d in "$HOME/.local/bin" "$mise_data/shims"; do
+    [[ -d $d && ":$PATH:" != *":$d:"* ]] && PATH="$PATH:$d"
+  done
   export PATH="$here/vendor/kde-bin:$OMARCHY_PATH/bin:$PATH"
   AGENTS_ASSETS=$OMARCHY_PATH/shell/plugins/agents/assets
   # A .plasmoid install may drop the executable bit.

@@ -11,7 +11,9 @@ installed.
 - [ ] The panel shows the robot (glyph, or the widget's icon without the Nerd Font) and a percentage once an agent
       is signed in.
 - [ ] Without Omarchy: `~/.local/state/omarchy/agents/usage/*.json` appears within a minute of adding the widget.
-- [ ] ＋ → pick Claude (or Codex): a terminal runs the sign-in. Afterwards the agent's line appears with limits.
+- [ ] ＋ → pick Claude (or Codex): a terminal runs the sign-in. If the agent's CLI isn't installed and there's no
+      `mise`, the terminal offers to install mise for your user (`~/.local/bin`). Answer y; it then installs the
+      CLI with mise and signs in. Afterwards the agent's line appears with limits.
 - [ ] The terminal button opens the agent's CLI in your terminal.
 - [ ] ★ makes it the default. The header's >_ then opens it.
 - [ ] ⋮ → Sign in again; Rename account (only with two accounts); Remove sign-in… asks first, then removes it.

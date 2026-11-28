@@ -31,6 +31,11 @@ As of: 2026-11-27
 - **install.sh** installs or upgrades, reloads Plasma, and adds missing widgets to the first panel. The add step was
   dry-run here, because both widgets were already on the panel.
 
+- **mise stand-in** (`vendor/kde-bin/mise`): Omarchy's sign-in installs missing agent CLIs with mise. Without mise
+  the stand-in offers, in the sign-in terminal, to install it (`curl https://mise.run | sh`). Tested with mise
+  hidden: `mise where` says not installed without prompting, no terminal gives a message, and answering n skips.
+  **Not tested: answering y** (the mise download and the CLI install after it).
+
 ## Tested on
 
 | Machine | Distro | Arch | Plasma | Omarchy | Agents | Power |

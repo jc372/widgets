@@ -1,0 +1,32 @@
+#!/bin/bash
+# mise stand-in. Omarchy installs agent CLIs (claude, codex, opencode, ...) with mise
+# (https://mise.jdx.dev). This runs the real mise when there is one; without one, it offers,
+# in the sign-in terminal, to install mise for this user (one binary in ~/.local/bin, from
+# mise's official installer), then carries on with the install that asked for it.
+self=$(readlink -f "$0")
+real=""
+IFS=:
+for d in $PATH; do
+  [[ -x $d/mise && $(readlink -f "$d/mise") != "$self" ]] && { real=$d/mise; break; }
+done
+unset IFS
+[[ -z $real && -x $HOME/.local/bin/mise ]] && real=$HOME/.local/bin/mise
+
+if [[ -z $real ]]; then
+  # The sign-in script asks `mise where <tool>` only to learn whether a CLI is there.
+  [[ ${1:-} == where ]] && exit 1
+  if [[ ! -t 0 ]]; then
+    echo "mise is needed to install this agent's CLI. Install it (https://mise.jdx.dev) or the CLI itself, then try again." >&2
+    exit 1
+  fi
+  echo
+  echo "This agent's CLI isn't installed. Omarchy installs agent CLIs with mise (https://mise.jdx.dev),"
+  echo "which isn't on this machine either."
+  read -rp "Install mise for your user now (into ~/.local/bin, no root needed)? [y/N] " answer
+  [[ $answer == [yY]* ]] || { echo "Skipped. Install the CLI yourself, then sign in again."; exit 1; }
+  curl -fsSL https://mise.run | sh || { echo "Installing mise failed." >&2; exit 1; }
+  real=$HOME/.local/bin/mise
+  [[ -x $real ]] || { echo "mise didn't land in ~/.local/bin." >&2; exit 1; }
+  echo
+fi
+exec "$real" "$@"

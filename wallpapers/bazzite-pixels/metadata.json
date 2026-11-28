@@ -3,9 +3,9 @@
     "KPlugin": {
         "Id": "dev.ethan.bazzite-pixels",
         "Name": "Bazzite Pixels",
-        "Description": "A cinematic orbit flyby, a black hole, and a Bazzite nebula",
+        "Description": "A cinematic Bazzite screensaver with a star barrage, galaxy bursts, and a jump to warp",
         "Icon": "preferences-desktop-wallpaper",
-        "Version": "1.3.0"
+        "Version": "1.5.1"
     },
     "X-KDE-ParentApp": "org.kde.plasmashell"
 }

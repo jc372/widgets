@@ -63,6 +63,9 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 - **Plasma restarts:** at most one per `install.sh` run, through `restart_plasma` (it clears systemd's start-rate
   counter first). Several quick restarts hit systemd's limit and leave the user with no panel; this happened on
   2026-11-27. Never chain `systemctl --user restart plasma-plasmashell` without `reset-failed`.
+  Some sessions run plasmashell outside `plasma-plasmashell.service` (its MainPID isn't the running shell);
+  `restart_plasma` then quits it with `kquitapp6` and starts a new one with `kstart`, since restarting the unit
+  would leave the old shell running the old widgets.
 - **Tray-first:** widgets are system-tray items (`X-Plasma-NotificationArea`). The tray owns visibility; widgets
   only set `Plasmoid.status` (Passive when there's nothing to show). In the tray, show icons only and no title in
   the popup header (`inTray`).

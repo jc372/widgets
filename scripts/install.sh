@@ -229,25 +229,48 @@ if $window_rules; then
   busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
 fi
 
-# Restart Plasma once, safely: clear systemd's start-rate counter first (repeated restarts would
-# otherwise hit its limit and leave no panel), fall back to starting plasmashell directly, and
-# wait until its panels are back.
-restart_plasma() {
-  echo "reloading Plasma…"
-  systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null
-  if ! systemctl --user restart plasma-plasmashell.service 2>/dev/null; then
-    kquitapp6 plasmashell 2>/dev/null || true
+# Start plasmashell detached from this script: kstart where Plasma has it, else setsid.
+start_plasmashell() {
+  if command -v kstart >/dev/null; then
+    kstart plasmashell >/dev/null 2>&1 || (setsid plasmashell >/dev/null 2>&1 &)
+  else
     (setsid plasmashell >/dev/null 2>&1 &)
   fi
+}
+
+# Restart Plasma once, safely: clear systemd's start-rate counter first (repeated restarts would
+# otherwise hit its limit and leave no panel), and wait until a new plasmashell's panels are back.
+# Some sessions start plasmashell outside plasma-plasmashell.service. Restarting the unit there only
+# starts a second shell that exits at once and leaves the old one running the old widgets, so quit
+# that one and start a new one directly.
+restart_plasma() {
+  echo "reloading Plasma…"
+  local old unit_pid n
+  old=$(pgrep -xo -u "$(id -u)" plasmashell || true)
+  unit_pid=$(systemctl --user show -p MainPID --value plasma-plasmashell.service 2>/dev/null || true)
+  systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null || true
+  if [[ -n $old && $old == "$unit_pid" ]] && systemctl --user restart plasma-plasmashell.service 2>/dev/null; then
+    :
+  else
+    kquitapp6 plasmashell >/dev/null 2>&1 || { [[ -n $old ]] && kill "$old" 2>/dev/null; } || true
+    for _ in $(seq 20); do
+      [[ -n $old ]] && kill -0 "$old" 2>/dev/null || break
+      sleep 0.5
+    done
+    start_plasmashell
+  fi
   for _ in $(seq 60); do
-    n=$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'print(panels().length)' 2>/dev/null | grep -oE '[0-9]+' | head -1)
-    [[ ${n:-0} -gt 0 ]] && return 0
+    # Only a new shell counts: the old one can still answer while it's quitting.
+    if [[ $(pgrep -xn -u "$(id -u)" plasmashell || true) != "${old:-none}" ]]; then
+      n=$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'print(panels().length)' 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)
+      [[ ${n:-0} -gt 0 ]] && return 0
+    fi
     sleep 0.5
   done
   if ! pgrep -x plasmashell >/dev/null; then
     echo "Plasma didn't come back; starting it again…"
     systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null
-    systemctl --user start plasma-plasmashell.service 2>/dev/null || (setsid plasmashell >/dev/null 2>&1 &)
+    systemctl --user start plasma-plasmashell.service 2>/dev/null || start_plasmashell
   fi
 }
 

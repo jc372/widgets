@@ -2337,6 +2337,7 @@ ApplicationWindow {
                             labelWidth: 170
                             valueWidth: 140
                             // Bars fill toward the sensor's limit, or 110 °C where it doesn't report one.
+                            rowsClickable: true
                             onRowMenuRequested: row => sensorMenu.openFor(row.label)
                             rows: monitor.filteredTemperatures.map(sensor => ({
                                 label: sensor.name,
@@ -2360,12 +2361,10 @@ ApplicationWindow {
                                 value: monitor.temperature(modelData.value)
                                 valueColor: monitor.temperatureColor(modelData)
                                 note: modelData.limit > 0 ? qsTr("limit %1").arg(monitor.temperature(modelData.limit)) : qsTr("no limit reported")
+                                HoverHandler { cursorShape: Qt.PointingHandCursor }
                                 TapHandler {
-                                    acceptedButtons: Qt.RightButton
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     onTapped: sensorMenu.openFor(modelData.name)
-                                }
-                                TapHandler {
-                                    acceptedDevices: PointerDevice.TouchScreen
                                     onLongPressed: sensorMenu.openFor(modelData.name)
                                 }
                             }
@@ -2406,7 +2405,7 @@ ApplicationWindow {
                         }
                     }
                     Caption {
-                        text: qsTr("Bars fill toward each sensor's hardware limit (110 °C where none is reported). Green: >10 °C to spare, yellow: within 10 °C, red: at the limit. Right-click a sensor to hide it, such as a header with nothing connected that reports a bogus reading.")
+                        text: qsTr("Bars fill toward each sensor's hardware limit (110 °C where none is reported). Green: >10 °C to spare, yellow: within 10 °C, red: at the limit. Click a sensor to hide it, such as a header with nothing connected that reports a bogus reading.")
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                     }

@@ -15,7 +15,8 @@ ColumnLayout {
     property int labelWidth: 150
     property int valueWidth: 90
     property int barHeight: 10
-    // A right-click (or long press) on a row, with the row's entry: for a per-row menu.
+    // Rows open a per-row menu on click, right-click or long press, with a pointing cursor.
+    property bool rowsClickable: false
     signal rowMenuRequested(var row)
 
     spacing: 6
@@ -28,12 +29,14 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 10
 
-            TapHandler {
-                acceptedButtons: Qt.RightButton
-                onTapped: bars.rowMenuRequested(row.modelData)
+            HoverHandler {
+                enabled: bars.rowsClickable
+                cursorShape: Qt.PointingHandCursor
             }
             TapHandler {
-                acceptedDevices: PointerDevice.TouchScreen
+                enabled: bars.rowsClickable
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onTapped: bars.rowMenuRequested(row.modelData)
                 onLongPressed: bars.rowMenuRequested(row.modelData)
             }
 

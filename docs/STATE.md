@@ -45,6 +45,11 @@ As of: 2026-11-27
   before mise's installer runs (1.1.1 unset it too late, so the first install still failed). Tested against a mock
   of the stricter mise. Ethan hit this on Bazzite.
 
+- **CLI not found after its install** (agents 1.1.3): on a first sign-in, mise's shims folder didn't exist yet when
+  the widget built PATH, so `codex login` failed ("env: codex: No such file or directory"). PATH now always includes
+  `~/.local/bin` and mise's shims, and the stand-in runs `mise reshim` after `use`/`install`. Replayed the
+  sign-in's install-then-login sequence in a fresh home against a mock mise.
+
 ## Tested on
 
 | Machine | Distro | Arch | Plasma | Omarchy | Agents | Power |

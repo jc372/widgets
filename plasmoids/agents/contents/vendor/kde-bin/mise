@@ -35,4 +35,11 @@ if [[ -z $real ]]; then
   [[ -x $real ]] || { echo "mise didn't land in ~/.local/bin." >&2; exit 1; }
   echo
 fi
+# After installing a tool, make sure its shim exists, so the sign-in can run the CLI next.
+case ${1:-} in
+  use|install|u|i)
+    "$real" "$@" || exit
+    "$real" reshim >/dev/null 2>&1 || true
+    exit 0 ;;
+esac
 exec "$real" "$@"

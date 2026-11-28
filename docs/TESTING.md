@@ -1,6 +1,8 @@
 # Manual test checklist
 
-Run `scripts/install.sh` (it reloads Plasma and puts both widgets on your panel), then `scripts/check.sh`. Then work down this list and report what fails, with screenshots,
+Run `scripts/install.sh` (it reloads Plasma and puts both widgets on your panel), then `scripts/check.sh`.
+If something doesn't show up or work, run `scripts/doctor.sh > doctor.txt` and attach `doctor.txt` to the issue.
+It masks email addresses and prints no usage records. Then work down this list and report what fails, with screenshots,
 in an issue or PR. Note the machine, distro, Plasma version (`plasmashell --version`), and whether Omarchy is
 installed.
 

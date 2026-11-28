@@ -85,6 +85,7 @@ Add Widgets… → Get New → Install Widget From Local File, or run
 
     scripts/install.sh --link     # symlink the repo into Plasma, so edits go live after a shell restart
     scripts/check.sh              # each widget loads without QML errors (needs a Plasma session)
+    scripts/doctor.sh             # a diagnostics report to attach to an issue
     scripts/package.sh            # dist/<widget>-<version>.plasmoid for a release
     scripts/vendor-omarchy.sh     # refresh the bundled Omarchy agent scripts (pinned commit)
     AGENTS_MODE=kde ...           # force KDE mode on an Omarchy machine, for testing

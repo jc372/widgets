@@ -12,7 +12,7 @@
     "Id": "com.github.jc372.monitor",
     "License": "MIT",
     "Name": "Shrew",
-    "Version": "1.8.0",
+    "Version": "1.9.0",
     "Website": "https://github.com/jc372/widgets"
   },
   "KPackageStructure": "Plasma/Applet",

@@ -117,6 +117,7 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 | Widget config `startPage` (monitor) | `overview` | the tab the dashboard opens on (any page key but `diskmap`) |
 | Widget config `processView`, `coreView`, `sensorView` (monitor) | `heatmap`, `bars`, `bars` | default views; also set from the dashboard's View menu |
 | Widget config `refreshMs` (monitor) | 2000 | sampling interval while the dashboard is open |
+| Widget config `hiddenSensors` (monitor) | empty | temperature sensors (display names) left out of every view and the alert; written by the dashboard's Hide/Show |
 | `XDG_DATA_HOME` | `~/.local/share` | where `install.sh` installs widgets |
 | `AGENTS_MODE` | auto | set to `kde` to force the bundled scripts on an Omarchy machine |
 

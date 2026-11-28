@@ -12,6 +12,9 @@
     <entry name="coreView" type="String"><default>bars</default></entry>
     <!-- bars or list -->
     <entry name="sensorView" type="String"><default>bars</default></entry>
+    <!-- Temperature sensors, by the name the dashboard shows, left out of every view and of the
+         high-temperature alert: for a header with nothing connected that reports a bogus reading. -->
+    <entry name="hiddenSensors" type="StringList"><default></default></entry>
     <!-- Sampling interval while the dashboard is open, in ms: 1000, 2000 or 5000. -->
     <entry name="refreshMs" type="Int"><default>2000</default></entry>
   </group>

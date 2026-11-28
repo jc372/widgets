@@ -39,7 +39,7 @@ PlasmoidItem {
     property real previewCpu: -1
     property bool previewFailed: false
     property real previewReceived: 0
-    readonly property var hotSensors: preview ? preview.temperatureAlerts || [] : []
+    readonly property var hotSensors: preview ? dashboard.shownSensors(preview.temperatureAlerts) : []
 
     Plasmoid.icon: monitorIcon
     Plasmoid.status: hotSensors.length ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.ActiveStatus
@@ -58,7 +58,7 @@ PlasmoidItem {
                 gpu.temp === null ? "" : dashboard.temperature(gpu.temp)].filter(Boolean)
             lines.push(qsTr("GPU %1").arg(metrics.join("  ·  ") || qsTr("telemetry unavailable")))
         }
-        const sensor = hotSensors[0] || preview.temperatures[0]
+        const sensor = hotSensors[0] || dashboard.shownSensors(preview.temperatures)[0]
         if (sensor && (hotSensors.length || !gpu || sensor.name !== "GPU" || sensor.value !== gpu.temp))
             lines.push(qsTr("%1 · %2").arg(dashboard.temperature(sensor.value)).arg(sensor.name))
         if (previewFailed)
@@ -245,6 +245,7 @@ PlasmoidItem {
         processView: Plasmoid.configuration.processView
         coreView: Plasmoid.configuration.coreView
         sensorView: Plasmoid.configuration.sensorView
+        hiddenSensors: Plasmoid.configuration.hiddenSensors
         refreshMs: Plasmoid.configuration.refreshMs
         onOptionChanged: (name, value) => Plasmoid.configuration[name] = value
         onVisibleChanged: {

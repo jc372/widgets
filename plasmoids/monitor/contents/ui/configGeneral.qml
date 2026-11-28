@@ -11,6 +11,7 @@ KCM.SimpleKCM {
     property string cfg_coreView
     property string cfg_sensorView
     property int cfg_refreshMs
+    property var cfg_hiddenSensors: []
 
     component Choice: QQC2.ComboBox {
         property var choices: []     // [[key, title]]
@@ -53,6 +54,19 @@ KCM.SimpleKCM {
             choices: [[1000, i18n("1 second")], [2000, i18n("2 seconds")], [5000, i18n("5 seconds")]]
             current: page.cfg_refreshMs
             onChosen: key => page.cfg_refreshMs = key
+        }
+        RowLayout {
+            Kirigami.FormData.label: i18n("Hidden sensors:")
+            QQC2.Label {
+                text: page.cfg_hiddenSensors.length ? Array.from(page.cfg_hiddenSensors).join(", ") : i18n("None")
+                wrapMode: Text.Wrap
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 16
+            }
+            QQC2.Button {
+                visible: page.cfg_hiddenSensors.length > 0
+                text: i18n("Show all")
+                onClicked: page.cfg_hiddenSensors = []
+            }
         }
         QQC2.Label {
             text: i18n("The dashboard's View menu changes these too.")

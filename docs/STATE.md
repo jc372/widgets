@@ -155,6 +155,16 @@ As of: 2026-11-27
   over 5 minutes old (~40 ms, no drive scan). Storage page: a health panel per drive (badge, wear/spare/
   temperature bars, counter tiles, all ATA attributes behind a disclosure); the Overview disk card says
   "drive health OK" / "drive needs attention". Verified on the test laptop's NVMe SSD; the ATA path only against mocked UDisks replies, not a real SATA drive.
+- **Shrew 1.9.0** (2026-11-28): hide a misbehaving temperature sensor. A Super I/O header with nothing connected
+  can report a bogus reading: on an ASUS Z890 board, nct6799 `AUXTIN3` reads 127 °C (its register maximum, also
+  its `crit`, so it raised the alert) and flips to 107 °C, so no fixed value can filter it automatically. Right-click
+  (or long-press) a sensor on the Sensors page, in bars or list view, to hide it; a "Hidden:" row there shows it
+  again, and Configure… → Views lists hidden sensors with "Show all". Saved as `hiddenSensors` (display names, so a
+  grouped entry such as CPU hides as one). Hidden sensors are left out of the Sensors page, the Overview's hottest
+  sensor and its trend, the tray tooltip, the warning banner and the tray icon's alert. Tested by loading
+  `MonitorWindow.qml` offscreen with a live snapshot from that board: hide drops the sensor and clears the alert,
+  show restores both, and the Sensors page renders the Hidden row. Not yet seen in the panel: the right-click menu
+  and the tray's alert clearing.
 - **Tailscale 1.2.0** (2026-11-28): restyled like Power and Agents (`ui/Popup.qml`, which takes the widget as `w`
   so it can be rendered offscreen with sample data): a hero row (mark, this machine and IP, machines online),
   a 15-minute tunnel throughput graph from `tailscale0`'s byte counters (sampled with every reading, so it has

@@ -22,7 +22,7 @@ On an Omarchy installation, compatible widgets share Omarchy's data and settings
 
 ### Shrew
 
-A live dashboard for your whole computer. The tray shrew's whiskers track CPU and memory use, and the icon changes color at a temperature limit. Open it for live charts, process heatmaps, per-core and per-GPU activity, battery and power history, network traffic, fans, and temperature sensors. Storage covers disk activity, a browsable disk map, and SMART drive health when UDisks exposes it. The System tab gathers hardware, firmware, kernel, and desktop details with a **Copy details** action. Requires Python 3.
+A live dashboard for your whole computer. The tray shrew's whiskers track CPU and memory use, and the icon changes color at a temperature limit. Open it for live charts, process heatmaps, per-core and per-GPU activity, battery and power history, network traffic, fans, and temperature sensors (right-click one that reports nonsense, such as an unconnected motherboard header, to hide it). Storage covers disk activity, a browsable disk map, and SMART drive health when UDisks exposes it. The System tab gathers hardware, firmware, kernel, and desktop details with a **Copy details** action. Requires Python 3.
 
 ![Shrew dashboard showing a computer summary, usage charts, disk activity, network traffic, and temperature](docs/screenshots/shrew-overview.png)
 

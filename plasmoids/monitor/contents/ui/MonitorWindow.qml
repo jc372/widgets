@@ -86,6 +86,8 @@ ApplicationWindow {
     property string processView: "heatmap"
     property string coreView: "bars"
     property string sensorView: "bars"
+    // Temperature sensors the user hid, by display name (a header with nothing connected can read 127 °C).
+    property var hiddenSensors: []
     signal optionChanged(string name, var value)
     function setOption(name, value) {
         monitor[name] = value
@@ -329,13 +331,20 @@ ApplicationWindow {
     property var fans: []
     readonly property var readableFans: fans.filter(fan => fan.value !== null)
     readonly property var unavailableFans: fans.filter(fan => fan.value === null)
-    readonly property var temperatures: snapshot.temperatures || []
+    function sensorHidden(name) { return Array.from(hiddenSensors || []).includes(name) }
+    function shownSensors(sensors) { return (sensors || []).filter(sensor => !sensorHidden(sensor.name)) }
+    function hideSensor(name) {
+        if (!sensorHidden(name))
+            setOption("hiddenSensors", Array.from(hiddenSensors || []).concat([name]))
+    }
+    function showSensor(name) { setOption("hiddenSensors", Array.from(hiddenSensors || []).filter(item => item !== name)) }
+    readonly property var temperatures: shownSensors(snapshot.temperatures)
     readonly property var filteredTemperatures: {
         const query = sensorQuery.trim().toLowerCase()
         return temperatures.filter(sensor => sensor.name.toLowerCase().includes(query))
             .sort((first, second) => first.name.toLowerCase().localeCompare(second.name.toLowerCase()))
     }
-    readonly property var hotSensors: snapshot.temperatureAlerts || []
+    readonly property var hotSensors: shownSensors(snapshot.temperatureAlerts)
     // hwmon power channels. A battery's channel is signed (negative while discharging), so it's
     // shown as a draw with its direction rather than a negative number.
     readonly property var powerSensors: (snapshot.power || []).map(sensor => {
@@ -2328,6 +2337,7 @@ ApplicationWindow {
                             labelWidth: 170
                             valueWidth: 140
                             // Bars fill toward the sensor's limit, or 110 °C where it doesn't report one.
+                            onRowMenuRequested: row => sensorMenu.openFor(row.label)
                             rows: monitor.filteredTemperatures.map(sensor => ({
                                 label: sensor.name,
                                 fraction: sensor.value / (sensor.limit > 0 ? sensor.limit : 110),
@@ -2350,11 +2360,53 @@ ApplicationWindow {
                                 value: monitor.temperature(modelData.value)
                                 valueColor: monitor.temperatureColor(modelData)
                                 note: modelData.limit > 0 ? qsTr("limit %1").arg(monitor.temperature(modelData.limit)) : qsTr("no limit reported")
+                                TapHandler {
+                                    acceptedButtons: Qt.RightButton
+                                    onTapped: sensorMenu.openFor(modelData.name)
+                                }
+                                TapHandler {
+                                    acceptedDevices: PointerDevice.TouchScreen
+                                    onLongPressed: sensorMenu.openFor(modelData.name)
+                                }
+                            }
+                        }
+                    }
+                    Menu {
+                        id: sensorMenu
+                        property string sensor
+                        function openFor(name) { sensor = name; popup() }
+                        MenuItem {
+                            text: qsTr("Hide “%1”").arg(sensorMenu.sensor)
+                            onTriggered: monitor.hideSensor(sensorMenu.sensor)
+                        }
+                    }
+                    // Hidden sensors stay listed here, reported or not, so they can be brought back.
+                    Flow {
+                        visible: monitor.hiddenSensors.length > 0
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Caption { text: qsTr("Hidden:"); height: 28; verticalAlignment: Text.AlignVCenter }
+                        Repeater {
+                            model: Array.from(monitor.hiddenSensors || [])
+                            ToolButton {
+                                required property string modelData
+                                implicitHeight: 28
+                                font.pixelSize: 12
+                                text: qsTr("%1 · Show").arg(modelData)
+                                contentItem: Label {
+                                    text: parent.text
+                                    font: parent.font
+                                    color: monitor.accent
+                                    textFormat: Text.PlainText
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                                Accessible.name: qsTr("Show sensor %1").arg(modelData)
+                                onClicked: monitor.showSensor(modelData)
                             }
                         }
                     }
                     Caption {
-                        text: qsTr("Bars fill toward each sensor's hardware limit (110 °C where none is reported). Green: >10 °C to spare, yellow: within 10 °C, red: at the limit.")
+                        text: qsTr("Bars fill toward each sensor's hardware limit (110 °C where none is reported). Green: >10 °C to spare, yellow: within 10 °C, red: at the limit. Right-click a sensor to hide it, such as a header with nothing connected that reports a bogus reading.")
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                     }

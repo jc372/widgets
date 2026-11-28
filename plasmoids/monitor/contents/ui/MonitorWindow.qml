@@ -13,8 +13,8 @@ ApplicationWindow {
     height: 780
     minimumWidth: 680
     minimumHeight: 500
-    // KWin matches this title to give the window Owl's icon (install.sh); keep them in step.
-    title: qsTr("Owl — System Monitor")
+    // KWin matches this title to give the window Shrew's icon (install.sh); keep them in step.
+    title: qsTr("Shrew — System Monitor")
     color: systemColors.window
     Material.theme: darkTheme ? Material.Dark : Material.Light
     Material.accent: accent
@@ -886,10 +886,20 @@ ApplicationWindow {
 
         RowLayout {
             Layout.fillWidth: true
+            ShrewIcon {
+                Layout.preferredWidth: 40
+                Layout.preferredHeight: 40
+                cpu: monitor.cpuLoads.cpu == null ? -1 : monitor.cpuLoads.cpu / 100
+                memory: monitor.mem.MemTotal ? monitor.memoryPercent / 100 : -1
+                hot: monitor.hotSensors.length > 0
+                ink: monitor.ink
+                activityColor: monitor.accent
+                alert: monitor.heatRed
+            }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 3
-                Heading { text: qsTr("Owl"); font.pixelSize: 30 }
+                Heading { text: qsTr("Shrew"); font.pixelSize: 30 }
                 Caption {
                     Layout.fillWidth: true
                     elide: Text.ElideRight

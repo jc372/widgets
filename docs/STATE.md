@@ -142,6 +142,11 @@ As of: 2026-11-27
   "Owl — System Monitor". Rule writing tested in a sandbox config for the `Order` and older `rules` formats.
   Not yet seen: the taskbar showing the owl with the dashboard open.
 
+- **Shrew 1.7.0**: renamed Owl while retaining the monitor widget ID and settings. The tray and dashboard
+  header share a vector shrew profile. Its whiskers track CPU and memory use, and its outline and whiskers
+  use the theme's alert color at a sensor limit. The installed KWin desktop entry uses a matching color SVG.
+  The dashboard and icon were tested offscreen at 22, 32 and 48 px on light and dark backgrounds.
+
 ## Tested on
 
 | Machine | Distro | Arch | Plasma | Omarchy | Agents | Power | Tailscale | Update |

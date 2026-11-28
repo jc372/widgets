@@ -169,7 +169,7 @@ done
 
 # A widget that opens its own window (System Monitor's dashboard) belongs to plasmashell, so the
 # taskbar would show Plasma's icon for it. Its metadata can name the window and an icon:
-#   "X-JC372-WindowTitle": "Owl — System Monitor", "X-JC372-WindowIcon": "contents/icons/owl.svg"
+#   "X-JC372-WindowTitle": "Shrew — System Monitor", "X-JC372-WindowIcon": "contents/icons/shrew.svg"
 # Then the icon is installed as <id>, a hidden desktop entry <id>.desktop uses it, and a KWin rule
 # (stored under the widget's id, so re-runs update it) gives plasmashell's window with that exact
 # title that desktop entry, and so the icon.

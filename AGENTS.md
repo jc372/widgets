@@ -48,7 +48,7 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 - A new or niche widget sets `"X-JC372-DefaultOff": "true"`: the checklist leaves it unchecked on a first
   install and a non-interactive run skips it, unless it's already installed, named, or `--all` is passed.
   New widgets start off by default until jc turns them on.
-- A widget with its own window (Owl's dashboard) sets `"X-JC372-WindowTitle"` and `"X-JC372-WindowIcon"`:
+- A widget with its own window (Shrew's dashboard) sets `"X-JC372-WindowTitle"` and `"X-JC372-WindowIcon"`:
   `install.sh` installs the icon as `<id>`, a hidden `<id>.desktop`, and a KWin rule (group `<id>` in
   `kwinrulesrc`, listed in `General/Order`) so plasmashell's window with that exact title shows the icon in the
   taskbar. The window's `title` and the metadata title must match.
@@ -65,7 +65,7 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
   the popup header (`inTray`).
 - **Two icon paths:** every icon change needs both the Nerd Font glyph (Omarchy machines) and the fallback
   (`Kirigami.Icon`, used where the font is missing, e.g. Bazzite). Test the fallback by forcing `hasNerdFont`
-  false and saving the item with `grabToImage` from `plasmawindowed`. An icon drawn in QML (Owl's `OwlIcon`)
+  false and saving the item with `grabToImage` from `plasmawindowed`. An icon drawn in QML (Shrew's `ShrewIcon`)
   uses no font, so it has one path; render it offscreen at 22/32/48 px on a dark and a light panel instead.
 - `check.sh` greps the journal by id and repo path; a `--link` install logs its repo path, not its id.
 

@@ -11,8 +11,8 @@ import org.kde.kirigami as Kirigami
 PlasmoidItem {
     id: root
 
-    // Owl, in colour: the tray settings list and the dashboard window (see install.sh) use it.
-    readonly property string monitorIcon: localPath(Qt.resolvedUrl("../icons/owl.svg"))
+    // Shrew, in colour: the tray settings list and the dashboard window (see install.sh) use it.
+    readonly property string monitorIcon: localPath(Qt.resolvedUrl("../icons/shrew.svg"))
     function shellQuote(value) {
         return "'" + String(value).replace(/'/g, "'\\''") + "'"
     }
@@ -41,7 +41,7 @@ PlasmoidItem {
 
     Plasmoid.icon: monitorIcon
     Plasmoid.status: hotSensors.length ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.ActiveStatus
-    toolTipMainText: hotSensors.length ? qsTr("Owl · High temperature") : qsTr("Owl")
+    toolTipMainText: hotSensors.length ? qsTr("Shrew · High temperature") : qsTr("Shrew")
     toolTipSubText: {
         if (!preview)
             return qsTr("System monitor: open live metrics, processes and system details")
@@ -260,7 +260,7 @@ PlasmoidItem {
 
     fullRepresentation: Button {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 13
-        text: qsTr("Open Owl")
+        text: qsTr("Open Shrew")
         onClicked: {
             root.expanded = false
             root.showMonitor()
@@ -271,7 +271,7 @@ PlasmoidItem {
         id: launcher
         Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium
         Layout.minimumHeight: Kirigami.Units.iconSizes.smallMedium
-        Accessible.name: qsTr("Open Owl")
+        Accessible.name: qsTr("Open Shrew")
         hoverEnabled: true
         onContainsMouseChanged: {
             if (containsMouse && (!dashboard.visible || dashboard.paused) && Date.now() - root.previewReceived > 800)
@@ -279,7 +279,7 @@ PlasmoidItem {
         }
         onClicked: root.expanded = !root.expanded
 
-        OwlIcon {
+        ShrewIcon {
             anchors.fill: parent
             readonly property var mem: root.preview ? root.preview.mem : null
             cpu: root.previewCpu < 0 ? -1 : root.previewCpu / 100

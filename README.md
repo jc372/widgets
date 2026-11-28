@@ -110,8 +110,8 @@ isn't installed, because they have their own updater (Discover on KDE).
 
 | Widget | Download |
 | --- | --- |
-| Agents 1.2.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/agents-1.2.0.plasmoid) |
-| Shrew 1.8.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/monitor-1.8.0.plasmoid) |
+| Agents 1.2.1 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/agents-1.2.1.plasmoid) |
+| Shrew 1.9.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/monitor-1.9.0.plasmoid) |
 | Power 1.2.3 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/power-1.2.3.plasmoid) |
 | Tailscale 1.2.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/tailscale-1.2.0.plasmoid) |
 | Omarchy Update 1.1.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/update-1.1.0.plasmoid) |
@@ -120,9 +120,9 @@ isn't installed, because they have their own updater (Discover on KDE).
 
 | Distribution | Shrew only | Widget collection |
 | --- | --- | --- |
-| Arch, CachyOS, Omarchy | [.pkg.tar.xz](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew-2026.11.28-1-any.pkg.tar.xz) | [.pkg.tar.xz](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets-2026.11.28-1-any.pkg.tar.xz) |
+| Arch, CachyOS, Omarchy | [.pkg.tar.zst](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew-2026.11.28-1-any.pkg.tar.zst) | [.pkg.tar.zst](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets-2026.11.28-1-any.pkg.tar.zst) |
 | Debian-based Plasma 6 | [.deb](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew_2026.11.28-1_all.deb) | [.deb](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets_2026.11.28-1_all.deb) |
-| Fedora 44 KDE | [.rpm](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew-2026.11.28-1.fc44.noarch.rpm) | [.rpm](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets-2026.11.28-1.fc44.noarch.rpm) |
+| Fedora 44 KDE | [.rpm](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew-2026.11.28-1.noarch.rpm) | [.rpm](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets-2026.11.28-1.noarch.rpm) |
 
 The native collection includes Agents, Shrew, Power, and Tailscale. Omarchy Update is available as an individual widget and through the installer bundle on Omarchy.
 

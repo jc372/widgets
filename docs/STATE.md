@@ -186,6 +186,12 @@ As of: 2026-11-27
   Also: before its first `state.sh` reading the popup asked for logos under `/usr/share/omarchy`, which logged
   "Cannot open" on machines without Omarchy and failed `check.sh agents`; it now asks for none until the reading
   names the assets folder. `check.sh agents monitor` ok on the CachyOS desktop (no Omarchy).
+- **Release 2026.11.28 rebuilt** (2026-11-28): replaced the morning's prerelease with one at the Shrew 1.9.0 /
+  Agents 1.2.1 commit. All six native packages were built on the CachyOS desktop (`makepkg`, plus Arch's `dpkg` and
+  `rpm-tools`), so the Arch packages are `.pkg.tar.zst` and the RPMs carry no `.fc44` dist tag; the README links
+  follow. Contents checked: root-owned files, Shrew 1.9.0, the Codex launch flag, no Omarchy Update in the native
+  collection, no `STATE.md` in the bundle. The Arch-built `.deb` and `.rpm` haven't been installed on Debian or
+  Fedora yet.
 - **Tailscale 1.2.0** (2026-11-28): restyled like Power and Agents (`ui/Popup.qml`, which takes the widget as `w`
   so it can be rendered offscreen with sample data): a hero row (mark, this machine and IP, machines online),
   a 15-minute tunnel throughput graph from `tailscale0`'s byte counters (sampled with every reading, so it has

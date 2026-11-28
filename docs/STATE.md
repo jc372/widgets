@@ -115,6 +115,14 @@ As of: 2026-11-27
   Verified: every page rendered offscreen with real samples at 1120 and 700 px, two GPUs (the second synthetic,
   NVIDIA-shaped) laid out without overlap, `check.sh` ok, Plasma reload with no widget errors. Not checked: the
   dashboard inside Plasma's own style (the offscreen renders use Material), and a real second GPU.
+- **System Monitor 1.4.0** (2026-11-28): `sample.py --system` (once per dashboard open, ~0.2 s) reads OS, kernel,
+  desktop/Plasma/Qt versions, packages, last update, firmware (vendor, version, UEFI, Secure Boot), machine, disks and
+  the CPU. ARM kernels have no CPU "model name", so the name comes from the device-tree SoC (`qcom,glymur` →
+  "Snapdragon X2 Elite (glymur)") or the implementer code; cores count (package, cluster, core) since core ids
+  restart per cluster. Overview gets a "This computer" summary; a new System tab (last) shows OS, hardware and
+  firmware tables, a core-cluster clock chart and "Copy details". Disk Map: live sampling pauses while it's open
+  (it only reads the disk on demand); opening a folder or going up reuses a scan from the last 30 s, Rescan always
+  scans (tested with a stub scanner: reuse, trailing slash, rescan, expiry).
 
 ## Tested on
 

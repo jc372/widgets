@@ -20,6 +20,15 @@ Item {
 
     property bool busy: false
     property var result: ({})
+    // Folder results from the last 30 s, by path: opening a folder (or going back up) reuses them
+    // instead of reading the disk again. The Scan button always reads it again.
+    readonly property int reuseMs: 30000
+    property var recent: ({})
+    property real resultTime: 0
+    property bool fromRecent: false
+    property real now: Date.now()
+    Timer { interval: 1000; repeat: true; running: diskMap.fromRecent && diskMap.visible; onTriggered: diskMap.now = Date.now() }
+    function key(path) { return String(path || "").replace(/\/+$/, "") || "/" }
     signal scanRequested(string path)
 
     readonly property var rows: result.rows || []
@@ -34,13 +43,33 @@ Item {
     function showResult(next) {
         result = next
         busy = false
+        fromRecent = false
+        resultTime = Date.now()
+        if (next.path && !next.error && !next.partial) {
+            const kept = {}
+            for (const path of Object.keys(recent))
+                if (resultTime - recent[path].time < reuseMs)
+                    kept[path] = recent[path]
+            kept[key(next.path)] = {result: next, time: resultTime}
+            recent = kept
+        }
         if (next.path)
             folder.text = next.path
     }
 
-    function request(path) {
+    // Opening a folder: reuse a result from the last 30 s, else scan. `rescan` always scans.
+    function request(path, rescan) {
         if (busy)
             return
+        const cached = path ? recent[key(path)] : null
+        if (!rescan && cached && Date.now() - cached.time < reuseMs) {
+            result = cached.result
+            resultTime = cached.time
+            fromRecent = true
+            now = Date.now()
+            folder.text = cached.result.path
+            return
+        }
         busy = true
         scanRequested(path)
     }
@@ -65,9 +94,9 @@ Item {
                 onAccepted: diskMap.request(text)
             }
             Button {
-                text: diskMap.busy ? qsTr("Scanning…") : qsTr("Scan")
+                text: diskMap.busy ? qsTr("Scanning…") : diskMap.result.path ? qsTr("Rescan") : qsTr("Scan")
                 enabled: !diskMap.busy
-                onClicked: diskMap.request(folder.text)
+                onClicked: diskMap.request(folder.text, true)
             }
         }
 
@@ -81,6 +110,7 @@ Item {
                     .arg(diskMap.formatSize(diskMap.result.total)).arg(diskMap.result.count)
                     .arg(diskMap.result.partial ? qsTr(" · partial scan, open a smaller folder for a complete result") : "")
                     .arg(diskMap.result.skipped ? qsTr(" · %1 unreadable").arg(diskMap.result.skipped) : "")
+                    + (diskMap.fromRecent ? qsTr(" · scanned %1 s ago").arg(Math.max(0, Math.round((diskMap.now - diskMap.resultTime) / 1000))) : "")
                 : qsTr("Scan a folder to see what takes up space. Open a directory tile to drill down."))
         }
 

@@ -4,7 +4,7 @@
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="General">
-    <!-- The tab the dashboard opens on: overview, processes, cpu, gpu, power, storage, network, sensors. -->
+    <!-- The tab the dashboard opens on: overview, processes, cpu, gpu, power, storage, network, sensors, system. -->
     <entry name="startPage" type="String"><default>overview</default></entry>
     <!-- heatmap or list -->
     <entry name="processView" type="String"><default>heatmap</default></entry>

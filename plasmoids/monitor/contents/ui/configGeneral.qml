@@ -26,7 +26,7 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18n("Open on:")
             choices: [["overview", i18n("Overview")], ["processes", i18n("Processes")], ["cpu", i18n("CPU & Memory")],
                       ["gpu", i18n("GPU")], ["power", i18n("Power")], ["storage", i18n("Storage")],
-                      ["network", i18n("Network")], ["sensors", i18n("Sensors")]]
+                      ["network", i18n("Network")], ["sensors", i18n("Sensors")], ["system", i18n("System")]]
             current: page.cfg_startPage
             onChosen: key => page.cfg_startPage = key
         }

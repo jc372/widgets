@@ -577,11 +577,135 @@ def sample(details, quick, graphics):
     }
 
 
+# Device-tree SoC codenames that don't say which product they are.
+SOC_NAMES = {
+    "qcom,glymur": "Snapdragon X2 Elite", "qcom,x1e80100": "Snapdragon X Elite", "qcom,x1e78100": "Snapdragon X Elite",
+    "qcom,x1p42100": "Snapdragon X Plus", "qcom,x1p64100": "Snapdragon X Plus", "qcom,sc8280xp": "Snapdragon 8cx Gen 3",
+    "qcom,sc8180x": "Snapdragon 8cx", "apple,t8103": "Apple M1", "apple,t8112": "Apple M2", "apple,t6000": "Apple M1 Pro",
+    "apple,t6001": "Apple M1 Max", "rockchip,rk3588": "Rockchip RK3588", "brcm,bcm2712": "Broadcom BCM2712",
+}
+# /proc/cpuinfo "CPU implementer" codes.
+CPU_VENDORS = {"0x41": "Arm", "0x42": "Broadcom", "0x43": "Cavium", "0x48": "HiSilicon", "0x4e": "NVIDIA",
+               "0x50": "Ampere", "0x51": "Qualcomm", "0x61": "Apple", "0x63": "Arm China", "0xc0": "Ampere"}
+
+
+def command_line(*arguments, timeout=1.5):
+    try:
+        return subprocess.check_output(arguments, text=True, stderr=subprocess.DEVNULL, timeout=timeout).strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def cpu_identity():
+    """CPU name, vendor and core layout. ARM kernels have no "model name", so the name comes from
+    the SoC (device tree) or the implementer code."""
+    info = read(PROC / "cpuinfo")
+    model = re.search(r"^model name\s*:\s*(.+)$", info, re.M)
+    vendor_code = re.search(r"^CPU implementer\s*:\s*(\S+)", info, re.M)
+    part = re.search(r"^CPU part\s*:\s*(\S+)", info, re.M)
+    vendor = re.search(r"^vendor_id\s*:\s*(.+)$", info, re.M)
+    compatible = read(SYS / "firmware/devicetree/base/compatible").split("\0") or []
+    soc_code = next((item for item in compatible if item in SOC_NAMES), "")
+    soc_family = read(SYS / "devices/soc0/family")
+    name = model[1].strip() if model else ""
+    if not name and soc_code:
+        name = f"{SOC_NAMES[soc_code]} ({soc_code.split(',')[1]})"
+    if not name:
+        maker = CPU_VENDORS.get(vendor_code[1].lower(), "") if vendor_code else ""
+        name = " ".join(filter(None, [soc_family or maker, f"part {part[1]}" if part else ""])) or os.uname().machine
+    clusters = []
+    for policy in sorted(SYS.glob("devices/system/cpu/cpufreq/policy*"), key=lambda path: int(path.name[6:])):
+        cpus = read(policy / "related_cpus").split()
+        top = numeric(policy / "cpuinfo_max_freq", 1000)
+        clusters.append({"cpus": len(cpus), "first": int(cpus[0]) if cpus else None, "maxMHz": top,
+                         "minMHz": numeric(policy / "cpuinfo_min_freq", 1000)})
+    threads = os.cpu_count() or 0
+    # Core ids restart in each cluster on ARM, so the cluster is part of a core's identity.
+    cores = len({(read(path / "topology/physical_package_id"), read(path / "topology/cluster_id"),
+                  read(path / "topology/core_id"))
+                 for path in SYS.glob("devices/system/cpu/cpu[0-9]*") if (path / "topology/core_id").exists()}) or threads
+    return {"name": name, "vendor": vendor[1].strip() if vendor else CPU_VENDORS.get(vendor_code[1].lower(), "") if vendor_code else "",
+            "soc": soc_family, "cores": cores, "threads": threads, "clusters": clusters,
+            "maxMHz": max((cluster["maxMHz"] or 0 for cluster in clusters), default=None) or None}
+
+
+def system_info():
+    """Mostly static facts about the machine and OS, read once when the dashboard opens."""
+    release = {}
+    for line in read(Path("/etc/os-release")).splitlines():
+        key, _, value = line.partition("=")
+        release[key] = value.strip().strip('"')
+    dmi = {key: read(SYS / "class/dmi/id" / key) for key in
+           ("sys_vendor", "product_name", "product_version", "bios_vendor", "bios_version", "bios_date")}
+    secure = next(iter(SYS.glob("firmware/efi/efivars/SecureBoot-*")), None)
+    try:
+        secure_boot = secure.read_bytes()[4] == 1 if secure else None
+    except (OSError, IndexError):
+        secure_boot = None
+    packages = []
+    if shutil.which("pacman"):
+        count = len(command_line("pacman", "-Qq").splitlines())
+        packages.append(f"{count} (pacman)")
+    elif shutil.which("rpm"):
+        packages.append(f"{len(command_line('rpm', '-qa').splitlines())} (rpm)")
+    elif shutil.which("dpkg-query"):
+        packages.append(f"{len(command_line('dpkg-query', '-f', '.\n', '-W').splitlines())} (dpkg)")
+    if shutil.which("flatpak"):
+        apps = command_line("flatpak", "list", "--app", "--columns=application").splitlines()
+        if apps:
+            packages.append(f"{len(apps)} (flatpak)")
+    last_update = ""
+    log = read(Path("/var/log/pacman.log"))
+    if log:
+        stamps = re.findall(r"^\[([^\]]+)\] \[PACMAN\] Running 'pacman -S[^']*u", log, re.M) \
+            or re.findall(r"^\[([^\]]+)\] \[ALPM\] (?:upgraded|installed) ", log, re.M)
+        last_update = stamps[-1] if stamps else ""
+    qt = sorted(Path(path).name.split(".so.")[-1] for path in
+                [*map(str, Path("/usr/lib").glob("libQt6Core.so.6.*")), *map(str, Path("/usr/lib64").glob("libQt6Core.so.6.*")),
+                 *map(str, Path("/usr/lib/aarch64-linux-gnu").glob("libQt6Core.so.6.*")),
+                 *map(str, Path("/usr/lib/x86_64-linux-gnu").glob("libQt6Core.so.6.*"))])
+    plasma = command_line("plasmashell", "--version").removeprefix("plasmashell ").strip()
+    zone = os.path.realpath("/etc/localtime").split("zoneinfo/")[-1] if os.path.exists("/etc/localtime") else ""
+    mem = {}
+    for line in read(PROC / "meminfo").splitlines():
+        key, value = line.split(":", 1)
+        mem[key] = int(value.split()[0]) * 1024
+    swaps = [line.split()[0] for line in read(PROC / "swaps").splitlines()[1:]]
+    uptime = float(read(PROC / "uptime").split()[0] or 0)
+    omarchy = command_line("omarchy-version") if shutil.which("omarchy-version") else ""
+    return {
+        "os": {"name": release.get("PRETTY_NAME") or release.get("NAME") or "Linux",
+               "version": release.get("VERSION") or release.get("VERSION_ID") or release.get("BUILD_ID") or "",
+               "id": release.get("ID", ""), "like": release.get("ID_LIKE", ""), "omarchy": omarchy},
+        "kernel": os.uname().release, "arch": os.uname().machine, "hostname": os.uname().nodename,
+        "desktop": " ".join(filter(None, [os.environ.get("XDG_CURRENT_DESKTOP", ""), plasma and f"Plasma {plasma}"])),
+        "session": os.environ.get("XDG_SESSION_TYPE", ""), "qt": qt[-1] if qt else "",
+        "init": command_line("systemctl", "--version").split("\n")[0].split(" (")[0],
+        "shell": os.path.basename(os.environ.get("SHELL", "")), "locale": os.environ.get("LANG", ""), "timezone": zone,
+        "packages": ", ".join(packages), "lastUpdate": last_update,
+        "bootTime": time.time() - uptime, "uptime": uptime,
+        "machine": {"vendor": dmi["sys_vendor"], "model": dmi["product_name"] or read(SYS / "firmware/devicetree/base/model").rstrip("\0"),
+                    "version": dmi["product_version"].strip()},
+        "firmware": {"vendor": dmi["bios_vendor"], "version": dmi["bios_version"], "date": dmi["bios_date"],
+                     "uefi": (SYS / "firmware/efi").exists(), "secureBoot": secure_boot},
+        "cpu": cpu_identity(),
+        "memory": {"total": mem.get("MemTotal"), "swap": mem.get("SwapTotal"), "swapDevices": swaps},
+        "disks": [{"name": block.name, "model": read(block / "device/model") or read(block / "device/name"),
+                   "size": (numeric(block / "size") or 0) * 512,
+                   "kind": "SSD" if read(block / "queue/rotational") == "0" else "HDD"}
+                  for block in sorted(SYS.glob("class/block/*"))
+                  if (block / "device").exists() and not (block / "partition").exists()
+                  and not block.name.startswith(("loop", "ram", "zram")) and (numeric(block / "size") or 0) > 0],
+    }
+
+
 if __name__ == "__main__":
     import sys
 
     if "--battery" in sys.argv:
         result = battery_snapshot(int(sys.argv[sys.argv.index("--battery") + 1]))
+    elif "--system" in sys.argv:
+        result = system_info()
     elif "--fans" in sys.argv:
         result = fan_speeds()
     else:

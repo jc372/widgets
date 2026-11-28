@@ -28,6 +28,7 @@ PlasmoidItem {
     property string pendingScan: ""
     property string pendingBattery: ""
     property string pendingFans: ""
+    property string pendingSystem: ""
     property int requestedBatteryHours: 1
     property string pending: ""
     property bool pendingQuick: false
@@ -74,8 +75,12 @@ PlasmoidItem {
         showMonitor()
     }
 
+    // The Disk Map only reads the disk when asked (Scan, Up, or opening a folder); nothing on
+    // it uses the live samples, so they pause while it's showing.
+    readonly property bool liveSampling: dashboard.visible && !dashboard.paused && dashboard.page !== dashboard.diskMapPage
+
     function refresh(quick, graphics) {
-        if (pending || (!quick && (!dashboard.visible || dashboard.paused)))
+        if (pending || (!quick && !liveSampling))
             return
         pendingQuick = quick
         const details = !quick && dashboard.needsDetails ? " --details" : ""
@@ -85,7 +90,7 @@ PlasmoidItem {
     }
 
     function refreshBattery() {
-        if (!dashboard.visible || dashboard.paused || pendingBattery)
+        if (!liveSampling || pendingBattery)
             return
         requestedBatteryHours = dashboard.batteryHours
         pendingBattery = sampleScript + " --battery " + requestedBatteryHours + "; exit $? # " + (++requestNumber)
@@ -93,10 +98,18 @@ PlasmoidItem {
     }
 
     function refreshFans() {
-        if (!dashboard.visible || dashboard.paused || pendingFans)
+        if (!liveSampling || pendingFans)
             return
         pendingFans = sampleScript + " --fans; exit $? # " + (++requestNumber)
         executable.connectSource(pendingFans)
+    }
+
+    // Static facts (OS, CPU name, firmware): once each time the dashboard opens.
+    function refreshSystem() {
+        if (pendingSystem)
+            return
+        pendingSystem = sampleScript + " --system; exit $? # " + (++requestNumber)
+        executable.connectSource(pendingSystem)
     }
 
     function showMonitor() {
@@ -112,6 +125,14 @@ PlasmoidItem {
         connectedSources: []
         onNewData: (source, data) => {
             disconnectSource(source)
+            if (source === root.pendingSystem) {
+                root.pendingSystem = ""
+                try {
+                    dashboard.system = JSON.parse(data.stdout)
+                } catch (error) {
+                }
+                return
+            }
             if (source === root.pendingFans) {
                 root.pendingFans = ""
                 try {
@@ -162,14 +183,14 @@ PlasmoidItem {
                 if (!quick)
                     dashboard.sampleFailed = true
             }
-            if (quick && dashboard.visible && !dashboard.paused && !dashboard.previous)
+            if (quick && root.liveSampling && !dashboard.previous)
                 root.refresh(false, true)
         }
     }
 
     Timer {
         interval: dashboard.refreshMs
-        running: dashboard.visible && !dashboard.paused
+        running: root.liveSampling
         repeat: true
         onTriggered: root.refresh(false, true)
     }
@@ -184,14 +205,14 @@ PlasmoidItem {
 
     Timer {
         interval: 15000
-        running: dashboard.visible && !dashboard.paused && dashboard.hasBattery
+        running: root.liveSampling && dashboard.hasBattery
         repeat: true
         onTriggered: root.refreshBattery()
     }
 
     Timer {
         interval: 10000
-        running: dashboard.visible && !dashboard.paused
+        running: root.liveSampling
         repeat: true
         onTriggered: root.refreshFans()
     }
@@ -211,6 +232,7 @@ PlasmoidItem {
                 root.refresh(false, true)
                 root.refreshBattery()
                 root.refreshFans()
+                root.refreshSystem()
             } else {
                 resetBaseline()
             }

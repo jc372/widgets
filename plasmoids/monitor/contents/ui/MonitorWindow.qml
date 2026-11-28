@@ -21,6 +21,7 @@ ApplicationWindow {
     Material.foreground: ink
 
     SystemPalette { id: systemColors; colorGroup: SystemPalette.Active }
+    TextEdit { id: clipboardHelper; visible: false }
 
     readonly property bool darkTheme: luminance(systemColors.window) < luminance(systemColors.windowText)
     readonly property color ink: systemColors.windowText
@@ -60,9 +61,9 @@ ApplicationWindow {
     }
 
     // Pages, in tab order. The keys are what the "Open on" option stores.
-    readonly property var pageKeys: ["overview", "processes", "cpu", "gpu", "power", "storage", "diskmap", "network", "sensors"]
+    readonly property var pageKeys: ["overview", "processes", "cpu", "gpu", "power", "storage", "diskmap", "network", "sensors", "system"]
     readonly property var pageTitles: [qsTr("Overview"), qsTr("Processes"), qsTr("CPU & Memory"), qsTr("GPU"), qsTr("Power"),
-        qsTr("Storage"), qsTr("Disk Map"), qsTr("Network"), qsTr("Sensors")]
+        qsTr("Storage"), qsTr("Disk Map"), qsTr("Network"), qsTr("Sensors"), qsTr("System")]
     readonly property int overviewPage: 0
     readonly property int processesPage: 1
     readonly property int cpuPage: 2
@@ -72,6 +73,7 @@ ApplicationWindow {
     readonly property int diskMapPage: 6
     readonly property int networkPage: 7
     readonly property int sensorsPage: 8
+    readonly property int systemPage: 9
     // Pages whose sample needs --details (mounts, disk models, interface state).
     readonly property bool needsDetails: page === storagePage || page === networkPage
     readonly property var tabs: pageKeys.map((key, index) => ({key: key, title: pageTitles[index], page: index}))
@@ -93,6 +95,97 @@ ApplicationWindow {
             page = hasBattery || pageIndex(startPage) !== powerPage ? pageIndex(startPage) : overviewPage
             processHeatmap = processView === "heatmap"
         }
+    }
+
+    // Mostly static facts from `sample.py --system`, read when the dashboard opens.
+    property var system: ({})
+    readonly property var sysCpu: system.cpu || {}
+    readonly property var sysOs: system.os || {}
+    readonly property var sysMachine: system.machine || {}
+    readonly property var sysFirmware: system.firmware || {}
+    readonly property var sysMemory: system.memory || {}
+    function gigahertz(mhz) { return mhz > 0 ? (mhz / 1000).toFixed(2) + " GHz" : "" }
+    readonly property string cpuSummary: [sysCpu.cores ? (sysCpu.cores === sysCpu.threads ? qsTr("%1 cores").arg(sysCpu.cores)
+            : qsTr("%1 cores, %2 threads").arg(sysCpu.cores).arg(sysCpu.threads)) : "",
+        sysCpu.maxMHz ? qsTr("up to %1").arg(gigahertz(sysCpu.maxMHz)) : ""].filter(Boolean).join(" · ")
+    // Clusters with the same top clock are grouped: "6 × 3.61 GHz, 12 × 4.45 GHz".
+    readonly property string clusterSummary: {
+        const groups = {}
+        for (const cluster of sysCpu.clusters || [])
+            groups[cluster.maxMHz] = (groups[cluster.maxMHz] || 0) + cluster.cpus
+        return Object.keys(groups).map(Number).sort((a, b) => a - b)
+            .map(mhz => groups[mhz] + " × " + gigahertz(mhz)).join(", ")
+    }
+    readonly property string osSummary: [sysOs.name, sysOs.version && sysOs.version !== sysOs.name ? sysOs.version : ""]
+        .filter(Boolean).join(" ")
+    readonly property string diskSummary: (system.disks || []).map(disk => [disk.model || disk.name, amount(disk.size)]
+        .filter(Boolean).join(" ")).join(", ")
+    readonly property var overviewFacts: [
+        {label: qsTr("Computer"), value: [sysMachine.vendor, sysMachine.model].filter(Boolean).join(" ")},
+        {label: qsTr("CPU"), value: [sysCpu.name, cpuSummary].filter(Boolean).join(" · ")},
+        {label: qsTr("Memory"), value: sysMemory.total ? qsTr("%1 RAM").arg(amount(sysMemory.total))
+            + (sysMemory.swap ? qsTr(" · %1 swap").arg(amount(sysMemory.swap)) : "") : ""},
+        {label: graphics.length > 1 ? qsTr("GPUs") : qsTr("GPU"), value: graphics.map(gpu => gpu.name).join(", ")},
+        {label: qsTr("Storage"), value: diskSummary},
+        {label: qsTr("System"), value: [osSummary, system.kernel ? "Linux " + system.kernel : "",
+            [system.desktop, system.session ? "(" + system.session + ")" : ""].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
+    ].filter(row => row.value)
+    function when(seconds) {
+        return seconds > 0 ? new Date(seconds * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat) : ""
+    }
+    readonly property var systemSections: [
+        {title: qsTr("Operating system"), rows: [
+            {label: qsTr("Name"), value: sysOs.name || ""},
+            {label: qsTr("Version"), value: sysOs.version || ""},
+            {label: qsTr("Omarchy"), value: sysOs.id === "omarchy" ? "" : sysOs.omarchy || ""},
+            {label: qsTr("Based on"), value: sysOs.like || ""},
+            {label: qsTr("Kernel"), value: system.kernel ? "Linux " + system.kernel : ""},
+            {label: qsTr("Architecture"), value: system.arch || ""},
+            {label: qsTr("Desktop"), value: system.desktop || ""},
+            {label: qsTr("Display server"), value: system.session ? system.session.charAt(0).toUpperCase() + system.session.slice(1) : ""},
+            {label: qsTr("Qt"), value: system.qt || ""},
+            {label: qsTr("Init"), value: system.init || ""},
+            {label: qsTr("Shell"), value: system.shell || ""},
+            {label: qsTr("Packages"), value: system.packages || ""},
+            {label: qsTr("Last update"), value: system.lastUpdate ? new Date(system.lastUpdate.replace(/([+-]\d\d)(\d\d)$/, "$1:$2"))
+                .toLocaleString(Qt.locale(), Locale.ShortFormat) : ""},
+            {label: qsTr("Hostname"), value: system.hostname || ""},
+            {label: qsTr("Locale"), value: system.locale || ""},
+            {label: qsTr("Time zone"), value: system.timezone || ""},
+            {label: qsTr("Booted"), value: when(system.bootTime)},
+            {label: qsTr("Uptime"), value: snapshot.uptime ? elapsed(snapshot.uptime) : ""}
+        ]},
+        {title: qsTr("Hardware"), rows: [
+            {label: qsTr("Computer"), value: [sysMachine.vendor, sysMachine.model].filter(Boolean).join(" ")},
+            {label: qsTr("CPU"), value: sysCpu.name || ""},
+            {label: qsTr("CPU vendor"), value: sysCpu.vendor || ""},
+            {label: qsTr("Cores"), value: cpuSummary},
+            {label: qsTr("Core clusters"), value: clusterSummary},
+            {label: qsTr("Memory"), value: sysMemory.total ? amount(sysMemory.total) : ""},
+            {label: qsTr("Swap"), value: sysMemory.swap ? amount(sysMemory.swap) + ((sysMemory.swapDevices || []).length
+                ? " (" + sysMemory.swapDevices.join(", ") + ")" : "") : qsTr("None")},
+            {label: graphics.length > 1 ? qsTr("GPUs") : qsTr("GPU"), value: graphics.map(gpu => gpu.name).join(", ")},
+            {label: qsTr("Disks"), value: (system.disks || []).map(disk => [disk.model || disk.name, amount(disk.size), disk.kind]
+                .filter(Boolean).join(" ")).join(", ")},
+            {label: qsTr("Battery"), value: battery.full > 0 ? qsTr("%1 Wh, %2 of design").arg(battery.full.toFixed(1))
+                .arg(battery.design > 0 ? percent(100 * battery.full / battery.design) : "—") : ""}
+        ]},
+        {title: qsTr("Firmware"), rows: [
+            {label: qsTr("Vendor"), value: sysFirmware.vendor || ""},
+            {label: qsTr("Version"), value: sysFirmware.version || ""},
+            {label: qsTr("Date"), value: sysFirmware.date || ""},
+            {label: qsTr("Boot mode"), value: sysFirmware.uefi === undefined ? "" : sysFirmware.uefi ? "UEFI" : qsTr("Legacy BIOS")},
+            {label: qsTr("Secure Boot"), value: sysFirmware.secureBoot === null || sysFirmware.secureBoot === undefined ? ""
+                : sysFirmware.secureBoot ? qsTr("On") : qsTr("Off")}
+        ]}
+    ].map(section => ({title: section.title, rows: section.rows.filter(row => row.value)}))
+    readonly property string systemReport: systemSections.map(section => section.title + "\n"
+        + section.rows.map(row => "  " + row.label + ": " + row.value).join("\n")).join("\n\n")
+    function copyText(text) {
+        clipboardHelper.text = text
+        clipboardHelper.selectAll()
+        clipboardHelper.copy()
+        clipboardHelper.text = ""
     }
 
     property int batteryHours: 1
@@ -691,6 +784,35 @@ ApplicationWindow {
         }
     }
 
+    // Label/value pairs in aligned columns: pairs per row set by `pairs`.
+    component InfoGrid: GridLayout {
+        id: infoGrid
+        property var rows: []        // [{label, value}]
+        property int pairs: 1
+        property int labelWidth: 110
+        columns: pairs * 2
+        columnSpacing: 14
+        rowSpacing: 7
+        Repeater {
+            model: infoGrid.rows.length * 2
+            Label {
+                id: cell
+                required property int index
+                readonly property var row: infoGrid.rows[Math.floor(index / 2)]
+                readonly property bool isLabel: index % 2 === 0
+                Layout.preferredWidth: isLabel ? infoGrid.labelWidth : 1
+                Layout.fillWidth: !isLabel
+                Layout.alignment: Qt.AlignTop
+                text: row ? (isLabel ? row.label : row.value) : ""
+                color: isLabel ? monitor.muted : monitor.ink
+                font.pixelSize: isLabel ? 12 : 13
+                elide: isLabel ? Text.ElideRight : Text.ElideNone
+                wrapMode: isLabel ? Text.NoWrap : Text.Wrap
+                textFormat: Text.PlainText
+            }
+        }
+    }
+
     component UnavailableFans: Panel {
         visible: monitor.unavailableFans.length > 0
         implicitHeight: disclosure.implicitHeight + 8
@@ -871,6 +993,35 @@ ApplicationWindow {
                 ColumnLayout {
                     width: parent.width
                     spacing: 12
+
+                    Panel {
+                        visible: monitor.overviewFacts.length > 0
+                        implicitHeight: factsBody.implicitHeight + 24
+                        ColumnLayout {
+                            id: factsBody
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 12
+                            spacing: 6
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Caption { text: qsTr("This computer"); color: monitor.accent; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                                ToolButton {
+                                    implicitHeight: 28
+                                    text: qsTr("System details") + " →"
+                                    font.pixelSize: 12
+                                    onClicked: monitor.page = monitor.systemPage
+                                }
+                            }
+                            InfoGrid {
+                                Layout.fillWidth: true
+                                pairs: monitor.width >= 1000 ? 2 : 1
+                                labelWidth: 70
+                                rows: monitor.overviewFacts
+                            }
+                        }
+                    }
 
                     GridLayout {
                         Layout.fillWidth: true
@@ -2007,6 +2158,88 @@ ApplicationWindow {
                     }
                 }
             }
+
+            // ── System ───────────────────────────────────────────────────────────────
+            PageScroll {
+                ColumnLayout {
+                    width: parent.width
+                    spacing: 12
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Heading { Layout.fillWidth: true; text: qsTr("System") }
+                        Caption { id: copiedNote; visible: false; text: qsTr("Copied") ; color: monitor.mint }
+                        Button {
+                            text: qsTr("Copy details")
+                            enabled: monitor.systemReport.length > 0
+                            onClicked: {
+                                monitor.copyText(monitor.systemReport)
+                                copiedNote.visible = true
+                                copiedTimer.restart()
+                            }
+                            Timer { id: copiedTimer; interval: 2000; onTriggered: copiedNote.visible = false }
+                        }
+                    }
+                    Caption { visible: !monitor.system.kernel; text: qsTr("Reading system details…") }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: monitor.width >= 1000 ? 2 : 1
+                        uniformCellWidths: true
+                        columnSpacing: 12
+                        rowSpacing: 12
+                        Repeater {
+                            model: monitor.systemSections.filter(section => section.rows.length)
+                            Panel {
+                                id: section
+                                required property var modelData
+                                Layout.preferredWidth: 1
+                                Layout.alignment: Qt.AlignTop
+                                Layout.rowSpan: modelData.rows.length > 12 ? 2 : 1
+                                implicitHeight: sectionBody.implicitHeight + 24
+                                ColumnLayout {
+                                    id: sectionBody
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: 12
+                                    spacing: 8
+                                    Caption { text: section.modelData.title; color: monitor.accent; font.weight: Font.DemiBold }
+                                    InfoGrid { Layout.fillWidth: true; rows: section.modelData.rows }
+                                }
+                            }
+                        }
+                    }
+
+                    Panel {
+                        visible: (monitor.sysCpu.clusters || []).length > 0
+                        implicitHeight: clusterBody.implicitHeight + 24
+                        ColumnLayout {
+                            id: clusterBody
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 12
+                            spacing: 8
+                            Caption { text: qsTr("Core clusters · top clock"); color: monitor.accent; font.weight: Font.DemiBold }
+                            Bars {
+                                Layout.fillWidth: true
+                                ink: monitor.ink
+                                muted: monitor.muted
+                                track: monitor.borderColor
+                                barColor: monitor.accent
+                                labelWidth: 120
+                                valueWidth: 150
+                                rows: (monitor.sysCpu.clusters || []).map(cluster => ({
+                                    label: cluster.cpus > 1 ? qsTr("CPUs %1–%2").arg(cluster.first).arg(cluster.first + cluster.cpus - 1)
+                                        : qsTr("CPU %1").arg(cluster.first),
+                                    fraction: (cluster.maxMHz || 0) / (monitor.sysCpu.maxMHz || 1),
+                                    text: monitor.gigahertz(cluster.maxMHz) + (cluster.minMHz ? qsTr(" (min %1)").arg(monitor.gigahertz(cluster.minMHz)) : "")}))
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         RowLayout {
@@ -2017,7 +2250,8 @@ ApplicationWindow {
             }
             Caption {
                 color: monitor.paused || monitor.sampleFailed ? monitor.amber : monitor.mint
-                text: monitor.paused ? qsTr("Paused") : monitor.sampleFailed ? qsTr("Stale")
+                text: monitor.paused ? qsTr("Paused") : monitor.page === monitor.diskMapPage ? qsTr("Disk map scans on demand")
+                    : monitor.sampleFailed ? qsTr("Stale")
                     : monitor.snapshot.time ? qsTr("Live · %1 s").arg(monitor.refreshMs / 1000) : qsTr("Connecting…")
             }
         }

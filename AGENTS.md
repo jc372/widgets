@@ -37,6 +37,8 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
   `sq()` at each level.
 - **Each widget gets its own version** in `metadata.json` `KPlugin.Version`. Bump it for every release.
 - Plasmoid ids are `com.github.jc372.<name>`. The folder is `plasmoids/<name>`.
+- A widget that only makes sense with some tool sets `"X-JC372-Requires": "<command>"` in its metadata;
+  `install.sh` skips it where that command is missing (Omarchy Update needs Omarchy).
 - `vendor/kde-bin/mise` is load-bearing on machines without Omarchy: it installs mise, normalises
   `MISE_MINIMUM_RELEASE_AGE`, stays off the real mise's PATH, and passes shim names through. Replay the sign-in's
   install-then-login sequence in a fresh `HOME` after changing it.
@@ -55,7 +57,9 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 - `plasmoids/agents/contents/code/env.sh`, `run.sh` — the omarchy/kde mode switch
 - `plasmoids/agents/contents/vendor/omarchy/` — Omarchy's agent scripts, copied by `scripts/vendor-omarchy.sh`
 - `plasmoids/agents/contents/vendor/kde-bin/` — our stand-ins for Omarchy desktop helpers
-- `plasmoids/power/contents/code/profile.sh`, `paths.sh` — set and remember per-source profiles
+- `plasmoids/power/contents/code/profile.sh`, `paths.sh`, `ppd.sh` — set and remember per-source profiles
+- `plasmoids/tailscale/contents/code/state.sh`, `action.sh` — tailscale status and actions as JSON
+- `plasmoids/update/contents/code/check.sh` — Omarchy's update check as JSON
 - `docs/TESTING.md` — the manual test checklist
 - `scripts/` — install, check, package, vendor
 - `dist/` — built packages (gitignored)

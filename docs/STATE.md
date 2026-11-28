@@ -56,12 +56,21 @@ As of: 2026-11-27
   off PATH, so new shims point at mise itself. Tested with the real mise here: a shim linked to the stand-in runs
   `codex --version`.
 
+- **tailscale 1.0.0**: loads on the panel with no errors. With the popup open it rendered 10 online machines and 2
+  exit-node options. `state.sh` reads status, machines, exit nodes, Taildrop and accounts. A no-op
+  `action.sh exitnode ''` succeeded (this user is already the operator). Not tried: connect/disconnect, switching
+  exit node or account, Taildrop sending, the operator prompt, login.
+- **update 1.0.0** (Omarchy only): loads; `check.sh` returns `available: false` here (up to date). Hidden while there
+  are no updates. Not tried: the update flow itself (no update was waiting).
+- **install.sh** added Tailscale and Omarchy Update to the panel here (the add-to-panel path, run for real), and skips
+  widgets whose `X-JC372-Requires` command is missing.
+
 ## Tested on
 
-| Machine | Distro | Arch | Plasma | Omarchy | Agents | Power |
-|---|---|---|---|---|---|---|
-| jc-asus-zenbooka16 | Omarchy + Plasma | aarch64 | 6.8.0 | yes (and forced KDE mode) | loads, data ok | loads, data ok |
-| (Ethan) | Bazzite | x86_64 | | no | | |
+| Machine | Distro | Arch | Plasma | Omarchy | Agents | Power | Tailscale | Update |
+|---|---|---|---|---|---|---|---|---|
+| jc-asus-zenbooka16 | Omarchy + Plasma | aarch64 | 6.8.0 | yes (and forced KDE mode) | loads, data ok | loads, data ok | loads, data ok | loads |
+| (Ethan) | Bazzite | x86_64 | | no | sign-in being fixed | buttons fixed in 1.1.2? | | n/a |
 
 ## In flight
 

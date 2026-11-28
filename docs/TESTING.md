@@ -33,3 +33,20 @@ installed.
 - [ ] Set Power Saver on battery and Performance on AC, then unplug and plug in: within about 5 s the profile follows.
 - [ ] Right-click → Configure Power… shows the settings page, and the toggles take effect.
 - [ ] Bazzite (tuned-ppd): `powerprofilesctl list` works and the profiles shown match it.
+
+## Tailscale
+
+- [ ] The panel mark is bright when connected and dimmed when disconnected. Middle-click toggles the connection.
+- [ ] The popup lists this machine, your online machines, and exit nodes if any machine offers one.
+- [ ] Clicking a machine copies its IP (paste it somewhere). ⋮ → Copy name / Copy DNS name work.
+- [ ] ⋮ → Send files… opens a file picker; the file arrives on the other machine (`tailscale file get` there).
+- [ ] Exit node: pick one, check `tailscale status` shows it, then pick None.
+- [ ] If you haven't set the operator role: the first change shows "Changing Tailscale needs permission"; Allow asks
+      for your password, and changes work afterwards.
+
+## Omarchy Update (Omarchy machines only)
+
+- [ ] Without Omarchy, `scripts/install.sh` prints "skipped com.github.jc372.update".
+- [ ] With Omarchy and no updates, the widget takes no space (it shows in the panel's Edit Mode).
+- [ ] When an update is waiting, the icon appears; its popup lists the update and "Update Omarchy" runs it in a
+      terminal. After the terminal closes, the icon goes away.

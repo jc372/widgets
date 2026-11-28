@@ -63,6 +63,30 @@ Battery, power draw and power profiles, modelled on Omarchy's power panel.
   remembered profile, which Omarchy's shell does under Hyprland. Turn this off with `autoSwitch` if Plasma's Energy
   Saving settings should own profiles instead.
 
+### Tailscale
+
+Modelled on Omarchy's Tailscale panel, using only the `tailscale` CLI, so it works on any distro.
+
+- **Panel:** the Tailscale dot mark, dimmed when disconnected, amber when it needs a login. Middle-click connects or
+  disconnects, as does right-click → Connect/Disconnect.
+- **Popup:**
+  - a connect switch
+  - this machine and its IP
+  - the account picker, when there's more than one account
+  - the exit node (none, or any machine that offers one)
+  - your machines, online first ("Show offline" lists the rest). Click one to copy its IP; its ⋮ menu copies the
+    name or DNS name, or **sends files with Taildrop**.
+- **Log in:** when Tailscale needs a login, a button opens the login page in your browser.
+- **Permission:** changing Tailscale needs root or Tailscale's "operator" role. If it's missing, the popup offers to
+  grant it to your user (`pkexec tailscale set --operator=$USER`, which asks for your password once).
+- Receiving Taildrop files isn't covered; use `tailscale file get`.
+
+### Omarchy Update (Omarchy only)
+
+Omarchy's update indicator: it checks with `omarchy-update-available` every 6 hours, shows an icon only while
+updates are waiting, and its popup lists them and runs `omarchy-update` in Omarchy's terminal. On other distros it
+isn't installed, because they have their own updater (Discover on KDE).
+
 ## Install
 
 **From the repo** (also how you upgrade: pull and run it again):
@@ -71,8 +95,9 @@ Battery, power draw and power profiles, modelled on Omarchy's power panel.
     cd omarchy-plasma-widgets
     scripts/install.sh
 
-This installs both widgets for your user, reloads Plasma, and puts any widget that isn't on a panel yet at the end
-of your first panel. Drag them where you like in the panel's Edit Mode. `scripts/install.sh power` installs one
+This installs the widgets for your user, reloads Plasma, and puts any widget that isn't on a panel yet at the end
+of your first panel. A widget whose requirement is missing is skipped: Omarchy Update needs Omarchy, and Tailscale
+needs `tailscale`. Drag them where you like in the panel's Edit Mode. `scripts/install.sh power` installs one
 widget; `--no-panel` leaves the panel alone.
 
 **From a release:** download `<widget>-<version>.plasmoid` from the Releases page, then right-click the panel →

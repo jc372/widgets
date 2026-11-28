@@ -35,6 +35,12 @@ for name in "${names[@]}"; do
   dir="plasmoids/$name"
   [[ -f $dir/metadata.json ]] || { echo "install.sh: no widget named $name" >&2; exit 1; }
   id=$(jq -r .KPlugin.Id "$dir/metadata.json")
+  # A widget that needs something this machine doesn't have (System update needs Omarchy) is skipped.
+  requires=$(jq -r '."X-JC372-Requires" // empty' "$dir/metadata.json")
+  if [[ -n $requires ]] && ! command -v "$requires" >/dev/null; then
+    echo "skipped    $id (needs $requires; $(jq -r .KPlugin.Name "$dir/metadata.json") is for Omarchy machines)"
+    continue
+  fi
   ids+=("$id")
   if $link; then
     if [[ -e $dest/$id && ! -L $dest/$id ]]; then
@@ -73,6 +79,7 @@ fi
 
 $panel || exit 0
 # Add each widget that isn't on any panel yet to the first panel.
+((${#ids[@]})) || exit 0
 list=$(printf '"%s",' "${ids[@]}")
 script="var ids = [${list%,}], p = panels(), out = [];
 if (p.length === 0) { print('no panel'); } else {

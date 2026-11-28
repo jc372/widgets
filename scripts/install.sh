@@ -4,35 +4,127 @@
 # relevant, Always hidden or Disabled. Safe to re-run (that's how you upgrade); an entry you
 # disabled stays disabled.
 #
-#   scripts/install.sh               every widget, in the system tray
-#   scripts/install.sh agents        only the named widget(s)
+#   scripts/install.sh               pick the widgets from a checklist (in a terminal), then install
+#   scripts/install.sh --all         every widget this machine can run, without asking
+#   scripts/install.sh agents 3      only the named or numbered widget(s), without asking
+#   scripts/install.sh --list        list the widgets, numbered, with what each one does
 #   scripts/install.sh --panel       put them directly on the first panel instead of the tray
 #   scripts/install.sh --no-panel    install without touching the tray or panel
 #   scripts/install.sh --link        symlink instead of copying, for development: repo edits go live
 #                                    after a plasmashell restart
 #
+# Without a terminal (piped, or run by another script) it installs every widget, as --all does.
 # Needs only Plasma 6 (kpackagetool6, plasmashell) and jq. Everything goes in
 # ~/.local/share/plasma/plasmoids, so it also works on read-only systems such as Bazzite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-link=false panel=true place=tray names=()
+link=false panel=true place=tray all=false list_only=false args=()
 for a in "$@"; do
   case $a in
     --link) link=true ;;
     --no-panel) panel=false ;;
     --panel) place=panel ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
-    *) names+=("$a") ;;
+    --all|-a|-y) all=true ;;
+    --list|-l) list_only=true ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -*) echo "install.sh: unknown option $a (see --help)" >&2; exit 1 ;;
+    *) args+=("$a") ;;
   esac
 done
-((${#names[@]})) || mapfile -t names < <(ls plasmoids)
 
 for cmd in kpackagetool6 jq; do
   command -v $cmd >/dev/null || { echo "install.sh: $cmd is missing (Plasma 6 and jq are required)" >&2; exit 1; }
 done
 
 dest="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids"
+
+# What's on offer: every folder in plasmoids/, numbered in that order. A widget that needs
+# something this machine doesn't have (Omarchy Update needs Omarchy) can't be picked.
+mapfile -t all_names < <(ls plasmoids)
+title=() desc=() status=() ok=() installed=()
+for name in "${all_names[@]}"; do
+  m=plasmoids/$name/metadata.json
+  id=$(jq -r .KPlugin.Id "$m") version=$(jq -r .KPlugin.Version "$m")
+  title+=("$(jq -r .KPlugin.Name "$m")")
+  desc+=("$(jq -r '.KPlugin.Description // ""' "$m")")
+  requires=$(jq -r '."X-JC372-Requires" // empty' "$m")
+  have=$(jq -r '.KPlugin.Version // empty' "$dest/$id/metadata.json" 2>/dev/null || true)
+  if [[ -n $requires ]] && ! command -v "$requires" >/dev/null; then
+    ok+=(0) installed+=(0); status+=("not available: needs $requires")
+  elif [[ -n $have ]]; then
+    ok+=(1) installed+=(1)
+    [[ $have == "$version" ]] && status+=("installed $have") || status+=("installed $have → $version")
+  else
+    ok+=(1) installed+=(0); status+=("new · $version")
+  fi
+done
+
+if $list_only; then
+  for i in "${!all_names[@]}"; do
+    printf '%d. %s (%s) — %s\n   %s\n' $((i + 1)) "${title[i]}" "${all_names[i]}" "${status[i]}" "${desc[i]}"
+  done
+  exit 0
+fi
+
+# A checklist in the terminal: ↑/↓ (or j/k) move, space or a number toggles, a/n all or none,
+# enter installs, q quits. Pre-checked: what's already installed, or everything on a first install.
+pick() {
+  local n=${#all_names[@]} cur=0 drawn=0 key i any=0 cols line l
+  for i in "${!installed[@]}"; do ((installed[i])) && any=1; done
+  checked=()
+  for i in "${!all_names[@]}"; do
+    if ((ok[i] && (installed[i] || !any))); then checked+=(1); else checked+=(0); fi
+  done
+  exec 3>/dev/tty
+  cols=$(tput cols 2>/dev/null || echo 80); ((cols > 100)) && cols=100
+  local B=$'\e[1m' D=$'\e[2m' R=$'\e[0m' G=$'\e[32m'
+  printf '\e[?25l' >&3; trap 'printf "\e[?25h" >&3' EXIT
+  while :; do
+    local out=("${B}Which widgets should be installed?${R}" "${D}↑/↓ move · space or 1-$n toggle · a all · n none · enter install · q quit${R}" "")
+    for i in "${!all_names[@]}"; do
+      local mark="[ ]" ptr=" " style=""
+      ((ok[i])) || { mark="[-]"; style=$D; }
+      ((checked[i])) && mark="[${G}x${R}${style}]"
+      ((i == cur)) && { ptr="›"; [[ -z $style ]] && style=$B; }
+      out+=("${style}${ptr} ${mark} $((i + 1)). ${title[i]}${R}  ${D}${status[i]}${R}")
+      while IFS= read -r l; do out+=("${D}       $l${R}"); done < <(fold -s -w $((cols - 8)) <<<"${desc[i]}")
+    done
+    out+=("" "${D}Installed widgets you leave unchecked are left as they are.${R}")
+    ((drawn)) && printf '\e[%dA' "$drawn" >&3
+    printf '\e[J' >&3; printf '%s\n' "${out[@]}" >&3
+    drawn=${#out[@]}
+    IFS= read -rsn1 key </dev/tty || key=q
+    case $key in
+      $'\e') read -rsn2 -t 0.05 key </dev/tty || true
+             case $key in '[A') cur=$(((cur + n - 1) % n)) ;; '[B') cur=$(((cur + 1) % n)) ;; esac ;;
+      k) cur=$(((cur + n - 1) % n)) ;;
+      j) cur=$(((cur + 1) % n)) ;;
+      ' ') ((ok[cur])) && checked[cur]=$((!checked[cur])) || true ;;
+      [1-9]) i=$((key - 1)); ((i < n && ok[i])) && { checked[i]=$((!checked[i])); cur=$i; } || true ;;
+      a) for i in "${!all_names[@]}"; do ((ok[i])) && checked[i]=1; done ;;
+      n) for i in "${!all_names[@]}"; do checked[i]=0; done ;;
+      q) printf '\e[?25h' >&3; echo "Nothing installed."; exit 0 ;;
+      '') break ;;
+    esac
+  done
+  printf '\e[?25h' >&3; trap - EXIT
+  names=()
+  for i in "${!all_names[@]}"; do ((checked[i])) && names+=("${all_names[i]}"); done
+  ((${#names[@]})) || { echo "Nothing selected, nothing installed."; exit 0; }
+}
+
+names=()
+if ((${#args[@]})); then
+  for a in "${args[@]}"; do   # a name, or its number from the list
+    if [[ $a =~ ^[0-9]+$ ]] && ((a >= 1 && a <= ${#all_names[@]})); then names+=("${all_names[a - 1]}"); else names+=("$a"); fi
+  done
+elif ! $all && [[ -t 0 && -t 1 ]]; then
+  pick
+else
+  names=("${all_names[@]}")
+fi
+
 mkdir -p "$dest"
 ids=()
 for name in "${names[@]}"; do
@@ -62,6 +154,8 @@ for name in "${names[@]}"; do
     kpackagetool6 -t Plasma/Applet -i "$dir" >/dev/null && echo "installed  $id $(jq -r .KPlugin.Version "$dir/metadata.json")"
   fi
 done
+
+((${#ids[@]})) || { echo "Nothing to install."; exit 0; }
 
 # Restart Plasma once, safely: clear systemd's start-rate counter first (repeated restarts would
 # otherwise hit its limit and leave no panel), fall back to starting plasmashell directly, and

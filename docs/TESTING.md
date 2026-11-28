@@ -9,7 +9,9 @@ Run `scripts/install.sh` (it enables the widgets in the system tray and reloads 
 - [ ] Configure System Tray → Entries lists Agents, Power, Tailscale (and Omarchy Update on Omarchy). Set one to
       Disabled, re-run `scripts/install.sh`: it says "left disabled" and the entry stays off.
 - [ ] Each widget's Configure… page opens and its settings stick.
-- [ ] Running `scripts/install.sh` several times in a row never leaves you without a panel.
+- [ ] `scripts/install.sh` shows the checklist; untick one, press enter: only the ticked ones install. Omarchy
+      Update shows "not available" without Omarchy.
+- [ ] Running `scripts/install.sh --all` several times in a row never leaves you without a panel.
 If something doesn't show up or work, run `scripts/doctor.sh > doctor.txt` and attach `doctor.txt` to the issue.
 It masks email addresses and prints no usage records. Then work down this list and report what fails, with screenshots,
 in an issue or PR. Note the machine, distro, Plasma version (`plasmashell --version`), and whether Omarchy is

@@ -13,6 +13,7 @@ specific to this project and wins where it is more specific.
     scripts/install.sh --link [widget...] # dev install: symlink into ~/.local/share/plasma/plasmoids
     systemctl --user restart plasma-plasmashell.service   # reload the panel after an edit
     scripts/package.sh [widget...]        # dist/<widget>-<version>.plasmoid
+    scripts/release.sh [--final] [tag]    # GitHub release, one .plasmoid per widget, notes from metadata
 
 `check.sh` needs a running Plasma session. Screenshots don't work from an agent under KWin (no wlr screencopy, and
 the KWin screenshot D-Bus interface is restricted), so visual checks are the user's. Say so in your report.
@@ -36,6 +37,11 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
   `omarchy-launch-floating-terminal-with-presentation` (a second `bash -c`). Quote every user-supplied value with
   `sq()` at each level.
 - **Each widget gets its own version** in `metadata.json` `KPlugin.Version`. Bump it for every release.
+- **Adding a widget:** a new `plasmoids/<name>/` folder shows up in the installer's checklist and the release by
+  itself. Its `KPlugin.Name` and `KPlugin.Description` are what users read there, so write the description
+  for someone choosing whether to install it. The checklist numbers follow the folder order.
+- `install.sh` runs under `set -e`: `((x = 0))` returns false and ends the script, so assign with `x=$((...))`.
+  Test the checklist through a pty with whole key sequences per write (arrow keys are 3 bytes).
 - Plasmoid ids are `com.github.jc372.<name>`. The folder is `plasmoids/<name>`.
 - A widget that only makes sense with some tool sets `"X-JC372-Requires": "<command>"` in its metadata;
   `install.sh` skips it where that command is missing (Omarchy Update needs Omarchy).
@@ -70,7 +76,7 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 - `plasmoids/tailscale/contents/code/state.sh`, `action.sh` — tailscale status and actions as JSON
 - `plasmoids/update/contents/code/check.sh` — Omarchy's update check as JSON
 - `docs/TESTING.md` — the manual test checklist
-- `scripts/` — install, check, package, vendor
+- `scripts/` — install (with the checklist), check, package, release, vendor, doctor
 - `dist/` — built packages (gitignored)
 
 ## Tools

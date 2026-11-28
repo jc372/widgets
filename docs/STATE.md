@@ -30,6 +30,11 @@ As of: 2026-11-27
   llama-server or Ollama, or a chat session through it.
 - **install.sh** installs or upgrades, reloads Plasma, and adds missing widgets to the first panel. The add step was
   dry-run here, because both widgets were already on the panel.
+- **Installer checklist** (2026-11-27): with no names, in a terminal, `install.sh` shows a tick list (description,
+  installed/new/update status, unavailable ones greyed). Tested through a pty with a stubbed kpackagetool6, on a
+  PATH without Omarchy: arrows, j/k, wrap-around, space, number keys, a/n, q, first-install defaults; `--all`,
+  `--list`, numbered args, non-terminal runs and an all-skipped pick. Not yet run for real on Bazzite.
+- **Releases:** `scripts/release.sh` publishes one `.plasmoid` per widget with notes from each `metadata.json`.
 
 - **mise stand-in** (`vendor/kde-bin/mise`): Omarchy's sign-in installs missing agent CLIs with mise. Without mise
   the stand-in offers, in the sign-in terminal, to install it (`curl https://mise.run | sh`). Tested with mise

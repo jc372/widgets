@@ -89,25 +89,38 @@ isn't installed, because they have their own updater (Discover on KDE).
 
 ## Install
 
-**From the repo** (also how you upgrade: pull and run it again):
+**Pick and install from the repo** (also how you upgrade: pull and run it again):
 
     git clone https://github.com/jc372/omarchy-plasma-widgets
     cd omarchy-plasma-widgets
     scripts/install.sh
 
-This installs the widgets for your user, enables them in the **system tray**, and reloads Plasma once. In the tray
-they behave like Plasma's own entries: right-click the tray arrow → **Configure System Tray → Entries** to set each
-one to *Always shown*, *Shown when relevant*, *Always hidden* or *Disabled*. Re-running the installer (how you
-upgrade) keeps those choices, including a widget you disabled. Each widget also has its own settings: right-click
-it → Configure…
+It shows a checklist of the widgets, with what each one does and whether it's installed or has an update:
 
-A widget whose requirement is missing is skipped: Omarchy Update needs Omarchy, and Tailscale needs `tailscale`.
+    › [x] 1. Agents  new · 1.2.0
+           AI coding agent usage limits, sign-ins and local model servers ...
+      [x] 2. Power  installed 1.2.2 → 1.2.3
+      [ ] 3. Tailscale  new · 1.1.0
+      [-] 4. Omarchy Update  not available: needs omarchy-update-available
+
+↑/↓ (or j/k) move, space or the number toggles, `a` ticks all, `n` none, enter installs, q quits. On a first
+install everything this machine can run is ticked; after that, what you already have is. Installed widgets you
+untick are left as they are. A widget whose requirement is missing can't be ticked: Omarchy Update needs Omarchy,
+and Tailscale needs `tailscale`.
+
+Without asking: `scripts/install.sh --all`, or name or number them (`scripts/install.sh power 3`).
+`scripts/install.sh --list` prints the numbered list. Run from a script or pipe, it installs everything, as `--all`.
+
+The installer installs for your user, enables the widgets in the **system tray**, and reloads Plasma once. In the
+tray they behave like Plasma's own entries: right-click the tray arrow → **Configure System Tray → Entries** to set
+each one to *Always shown*, *Shown when relevant*, *Always hidden* or *Disabled*. Re-running the installer keeps
+those choices, including a widget you disabled. Each widget also has its own settings: right-click it → Configure…
 In the tray, Omarchy Update stays out of sight until an update is waiting (with *Shown when relevant*, the default).
 
-`scripts/install.sh power` installs one widget; `--panel` puts them directly on the panel instead of the tray;
-`--no-panel` installs without placing them.
+`--panel` puts them directly on the panel instead of the tray; `--no-panel` installs without placing them.
 
-**From a release:** download `<widget>-<version>.plasmoid` from the Releases page, then right-click the panel →
+**Download just one:** each release on the Releases page has one `<widget>-<version>.plasmoid` per widget, and its
+notes say what each does. Download the ones you want, then right-click the panel →
 Add Widgets… → Get New → Install Widget From Local File, or run
 `kpackagetool6 -t Plasma/Applet -i <file>.plasmoid`.
 
@@ -119,6 +132,7 @@ Add Widgets… → Get New → Install Widget From Local File, or run
     scripts/check.sh              # each widget loads without QML errors (needs a Plasma session)
     scripts/doctor.sh             # a diagnostics report to attach to an issue
     scripts/package.sh            # dist/<widget>-<version>.plasmoid for a release
+    scripts/release.sh            # a GitHub pre-release (tag YYYY.MM.DD) with every widget's .plasmoid
     scripts/vendor-omarchy.sh     # refresh the bundled Omarchy agent scripts (pinned commit)
     AGENTS_MODE=kde ...           # force KDE mode on an Omarchy machine, for testing
 

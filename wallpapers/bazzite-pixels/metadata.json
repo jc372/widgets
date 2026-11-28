@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Id": "dev.ethan.bazzite-pixels",
+        "Name": "Bazzite Pixels",
+        "Description": "A cinematic orbit flyby, a black hole, and a Bazzite nebula",
+        "Icon": "preferences-desktop-wallpaper",
+        "Version": "1.3.0"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell"
+}

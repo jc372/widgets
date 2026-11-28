@@ -179,7 +179,10 @@ As of: 2026-11-27
   like Omarchy, and sets `CODEX_HOME`/`CLAUDE_CONFIG_DIR`/`GROK_HOME` for the selected account (before, a second
   account opened as the primary). Not ported: Omarchy's provider model pick (`--provider` opens plain
   `opencode --auto`), prompts and local models. Command lines checked against stubs; codex 0.172 accepts the
-  flag. Not yet seen: a Codex session from the widget reaching GitHub through the automatic review.
+  flag. That wasn't enough: a session opened with `--approve-for-me` still ran curl in the sandbox, failed at DNS
+  and asked for no escalation. So Codex also gets `-c sandbox_workspace_write.network_access=true` (an addition to
+  Omarchy's settings, noted in the README). `codex sandbox` with workspace-write: curl fails DNS by default, gets
+  HTTP 200 with the flag. Omarchy mode uses Omarchy's own launcher and doesn't get the flag.
   Also: before its first `state.sh` reading the popup asked for logos under `/usr/share/omarchy`, which logged
   "Cannot open" on machines without Omarchy and failed `check.sh agents`; it now asks for none until the reading
   names the assets folder. `check.sh agents monitor` ok on the CachyOS desktop (no Omarchy).

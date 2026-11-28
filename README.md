@@ -44,10 +44,11 @@ and the rest Omarchy supports), modelled on Omarchy's Agents bar panel.
   - ⋮ opens a menu: make a theme, plugin, app or game; switch, rename or add accounts; sign in again; remove its
     sign-in
 - **Agent settings:** the terminal button opens each agent with Omarchy's default launch settings, on Omarchy and
-  without it, so sessions run without stopping to ask: Codex with `--approve-for-me` (commands run in Codex's
-  workspace sandbox, and anything that needs more, like network access to clone or install, goes to Codex's
-  automatic review instead of failing), Claude Code with `--permission-mode auto`, OpenCode with `--auto`, and the
-  equivalent flag for the others. Claude, Codex and Grok open on the account selected in the widget.
+  without it, so sessions run without stopping to ask: Codex with `--approve-for-me`, Claude Code with
+  `--permission-mode auto`, OpenCode with `--auto`, and the equivalent flag for the others. Claude, Codex and Grok
+  open on the account selected in the widget. Without Omarchy, Codex also opens with network access in its
+  workspace sandbox (`-c sandbox_workspace_write.network_access=true`), which is off by default, so it can clone,
+  fetch and install. It's passed at launch; your `~/.codex/config.toml` isn't changed.
 - **Add an agent (＋):** Omarchy's subscription and pay-as-you-go tiles. Picking one runs
   `omarchy-agent-account-add` in Omarchy's terminal, which handles the browser, codes and keys.
 - **Local models:** under ＋ → *Use a local model server*, point the widget at a model server you already run:

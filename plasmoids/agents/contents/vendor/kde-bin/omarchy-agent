@@ -5,9 +5,10 @@
 #
 # Launches each agent the way Omarchy's omarchy-agent does (vendor/omarchy COMMIT): with its own
 # "don't stop to ask" flags, since sessions opened from the widget run unattended, and with the
-# selected account's home for Claude, Codex and Grok. Codex gets --approve-for-me: commands run in
-# its workspace-write sandbox, and a request to go past it (the network, say) goes to Codex's
-# automatic review instead of failing. Keep these in step with Omarchy when updating the vendor copy.
+# selected account's home for Claude, Codex and Grok. Keep these in step with Omarchy when updating
+# the vendor copy. One addition: Codex's workspace-write sandbox has network access off, and with
+# --approve-for-me alone a command that needs the network just fails (no escalation is asked for),
+# so the launch also turns it on. Passed with -c, so the user's config.toml isn't changed.
 agent="" provider=""
 while (($#)); do
   case $1 in
@@ -32,7 +33,7 @@ case $agent in
   crush) command=(crush --yolo) ;;
   claude) command=(claude --permission-mode auto) ;;
   grok) command=(grok --permission-mode bypassPermissions) ;;
-  codex) command=(codex --approve-for-me) ;;
+  codex) command=(codex --approve-for-me -c sandbox_workspace_write.network_access=true) ;;
   cursor-agent) command=(cursor-agent --yolo --trust) ;;
   hermes) command=(hermes --yolo) ;;
   muse) command=(muse --approval-mode never) ;;

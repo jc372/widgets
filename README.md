@@ -28,6 +28,8 @@ A live dashboard for your whole computer. The tray shrew's whiskers track CPU an
 
 ### Agents
 
+![Agents popup with sample usage limits and daily token counts](docs/screenshots/agents.png)
+
 Usage limits, sign-ins and launchers for AI coding agents (Claude, Codex, Grok, Gemini, Copilot, Cursor, OpenCode
 and the rest Omarchy supports), modelled on Omarchy's Agents bar panel.
 
@@ -58,6 +60,8 @@ JetBrainsMono Nerd Font's robot glyph when that font is installed, and the widge
 
 ### Power
 
+![Power popup with sample battery charge, profiles, and power draw history](docs/screenshots/power.png)
+
 Battery, power draw and power profiles, modelled on Omarchy's power panel.
 
 - **Panel:** Omarchy's battery glyph with the charge and, on battery, the current draw (e.g. `71% · 6.7W`). Either
@@ -74,6 +78,8 @@ Battery, power draw and power profiles, modelled on Omarchy's power panel.
   Saving settings should own profiles instead.
 
 ### Tailscale
+
+![Tailscale popup with a sample tailnet, exit node, and example devices](docs/screenshots/tailscale.png)
 
 Modelled on Omarchy's Tailscale panel, using only the `tailscale` CLI, so it works on any distro.
 

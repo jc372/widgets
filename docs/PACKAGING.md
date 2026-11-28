@@ -2,7 +2,7 @@
 
 The native package version follows the release date. Each widget keeps its own version in Plasma.
 
-The full collection is named **jc372-widgets** in native package managers. **jc372-shrew** installs just Shrew, including its dashboard, tray widget and icon assets. Both are architecture-independent. Choose one of the two native packages because both include the same Shrew files.
+The native collection is named **jc372-widgets** in native package managers. **jc372-shrew** installs just Shrew, including its dashboard, tray widget and icon assets. Both are architecture-independent. Choose one of the two native packages because both include the same Shrew files.
 
 ## Installing a downloaded package
 

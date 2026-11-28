@@ -110,11 +110,13 @@ isn't installed, because they have their own updater (Discover on KDE).
 
 ### Native packages
 
-| Distribution | Shrew only | All widgets |
+| Distribution | Shrew only | Widget collection |
 | --- | --- | --- |
 | Arch, CachyOS, Omarchy | [.pkg.tar.xz](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew-2026.11.28-1-any.pkg.tar.xz) | [.pkg.tar.xz](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets-2026.11.28-1-any.pkg.tar.xz) |
 | Debian-based Plasma 6 | [.deb](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew_2026.11.28-1_all.deb) | [.deb](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets_2026.11.28-1_all.deb) |
 | Fedora 44 KDE | [.rpm](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew-2026.11.28-1.fc44.noarch.rpm) | [.rpm](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets-2026.11.28-1.fc44.noarch.rpm) |
+
+The native collection includes Agents, Shrew, Power, and Tailscale. Omarchy Update is available as an individual widget and through the installer bundle on Omarchy.
 
 See [native install commands](docs/PACKAGING.md) or [all releases](https://github.com/jc372/widgets/releases).
 

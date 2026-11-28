@@ -2,6 +2,12 @@
 # omarchy-agent [--agent <harness>|--provider <id>] [--app-id=<id>] [--pick]
 # Opens a coding agent in the terminal: the named harness, OpenCode for a key provider,
 # or the default agent.
+#
+# Launches each agent the way Omarchy's omarchy-agent does (vendor/omarchy COMMIT): with its own
+# "don't stop to ask" flags, since sessions opened from the widget run unattended, and with the
+# selected account's home for Claude, Codex and Grok. Codex gets --approve-for-me: commands run in
+# its workspace-write sandbox, and a request to go past it (the network, say) goes to Codex's
+# automatic review instead of failing. Keep these in step with Omarchy when updating the vendor copy.
 agent="" provider=""
 while (($#)); do
   case $1 in
@@ -15,4 +21,51 @@ done
 [[ -n $agent ]] || agent=$("$(dirname "$0")/omarchy-default-agent")
 [[ -n $agent ]] || { notify-send -a Agents "No default agent" "Star an agent in the Agents widget first."; exit 1; }
 command -v "$agent" >/dev/null || { notify-send -a Agents "$agent is not installed" "Install its CLI, then try again."; exit 1; }
-exec "$(dirname "$0")/terminal-run" "$agent"
+
+# Agents refuse to remember trust for $HOME, so start in ~/Work where there is one, as Omarchy does.
+[[ $PWD == "$HOME" && -d $HOME/Work ]] && cd "$HOME/Work"
+
+case $agent in
+  opencode) command=(opencode --auto) ;;
+  agy) command=(agy --dangerously-skip-permissions) ;;
+  copilot) command=(copilot --allow-all) ;;
+  crush) command=(crush --yolo) ;;
+  claude) command=(claude --permission-mode auto) ;;
+  grok) command=(grok --permission-mode bypassPermissions) ;;
+  codex) command=(codex --approve-for-me) ;;
+  cursor-agent) command=(cursor-agent --yolo --trust) ;;
+  hermes) command=(hermes --yolo) ;;
+  muse) command=(muse --approval-mode never) ;;
+  omp) command=(omp --auto-approve) ;;
+  kimi) command=(kimi --yolo) ;;
+  qwen) command=(qwen --yolo) ;;
+  dsh) command=(env DSH_PERMISSION_MODE=danger-full-access dsh web) ;;
+  kiro-cli) command=(kiro-cli chat --trust-all-tools) ;;
+  kilo) command=(kilo --auto) ;;
+  devin) command=(devin --permission-mode dangerous --respect-workspace-trust false) ;;
+  amp) command=(amp --dangerously-allow-all) ;;
+  commandcode) command=(commandcode --yolo) ;;
+  *) command=("$agent") ;;
+esac
+
+# A new session uses the account selected in the widget. Carry its home in the command, since the
+# terminal may not inherit this environment.
+case $agent in
+  claude) home_env=CLAUDE_CONFIG_DIR ;;
+  codex) home_env=CODEX_HOME ;;
+  grok) home_env=GROK_HOME ;;
+  *) home_env="" ;;
+esac
+if [[ -n $home_env ]]; then
+  account_pin="OMARCHY_AGENT_${agent^^}_HOME"
+  [[ -v $account_pin && ${!home_env:-} == "${!account_pin}" ]] && unset "$home_env"
+  unset "$account_pin"
+  if [[ -z ${!home_env:-} ]]; then
+    home=$(omarchy-agent-account-home "$agent" 2>/dev/null)
+    account_env=(env -u "$home_env" "$account_pin=$home")
+    [[ -n $home ]] && account_env+=("$home_env=$home")
+    command=("${account_env[@]}" "${command[@]}")
+  fi
+fi
+
+exec "$(dirname "$0")/terminal-run" "${command[@]}"

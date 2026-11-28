@@ -171,6 +171,14 @@ As of: 2026-11-27
   otherwise it quits the shell (`kquitapp6`), waits for it to exit and starts a new one (`kstart`, else `setsid`),
   and waits for a shell with a new PID to answer. Tested against stub commands for both cases; a real run on that
   desktop is next.
+- **Agents launch settings** (2026-11-28): the KDE stand-in `omarchy-agent` ran each CLI bare, so Codex opened in
+  its default workspace-write sandbox with network off and couldn't clone or fetch (seen on the CachyOS desktop).
+  It now launches every agent with the same flags as Omarchy's `omarchy-agent` at the vendored commit (Codex
+  `--approve-for-me`, Claude `--permission-mode auto`, OpenCode `--auto`, ...), starts in `~/Work` from `$HOME`
+  like Omarchy, and sets `CODEX_HOME`/`CLAUDE_CONFIG_DIR`/`GROK_HOME` for the selected account (before, a second
+  account opened as the primary). Not ported: Omarchy's provider model pick (`--provider` opens plain
+  `opencode --auto`), prompts and local models. Command lines checked against stubs; codex 0.172 accepts the
+  flag. Not yet seen: a Codex session from the widget reaching GitHub through the automatic review.
 - **Tailscale 1.2.0** (2026-11-28): restyled like Power and Agents (`ui/Popup.qml`, which takes the widget as `w`
   so it can be rendered offscreen with sample data): a hero row (mark, this machine and IP, machines online),
   a 15-minute tunnel throughput graph from `tailscale0`'s byte counters (sampled with every reading, so it has

@@ -166,6 +166,11 @@ As of: 2026-11-27
   `OperatorUser` from `tailscale debug prefs`; without it the popup is read-only (no switch, pickers as text,
   no middle-click or menu action) with the one command that enables it. jc tested disconnect as operator.
   Rendered offscreen connected, disconnected and read-only; `check.sh` ok.
+- **Omarchy-only widgets** (2026-11-28): a widget whose `X-JC372-Requires` is an `omarchy-*` command (Omarchy
+  Update) isn't offered by `install.sh` where that command is missing (not in the checklist or `--list`, skipped by
+  `--all`, "is for Omarchy machines" when named), and `packaging/install-files.sh` leaves it out of native
+  packages. Other missing requirements (Tailscale) still show as unavailable. Tested with a PATH without Omarchy
+  (list, `--all`, named) and with it, and by staging both package scopes.
 
 ## Tested on
 

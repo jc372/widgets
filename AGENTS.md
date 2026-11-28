@@ -45,7 +45,9 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
   Test the checklist through a pty with whole key sequences per write (arrow keys are 3 bytes).
 - Plasmoid ids are `com.github.jc372.<name>`. The folder is `plasmoids/<name>`.
 - A widget that only makes sense with some tool sets `"X-JC372-Requires": "<command>"` in its metadata;
-  `install.sh` skips it where that command is missing (Omarchy Update needs Omarchy).
+  `install.sh` lists it as unavailable where that command is missing (Tailscale needs `tailscale`). A widget
+  whose requirement is an `omarchy-*` command is Omarchy-only: the installer doesn't offer it at all without
+  Omarchy, and native packages (`packaging/install-files.sh`) leave it out.
 - A new or niche widget sets `"X-JC372-DefaultOff": "true"`: the checklist leaves it unchecked on a first
   install and a non-interactive run skips it, unless it's already installed, named, or `--all` is passed.
   New widgets start off by default until jc turns them on.

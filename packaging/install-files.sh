@@ -10,6 +10,10 @@ if [[ ${2:-all} == shrew ]]; then
     widgets=(plasmoids/monitor/metadata.json)
 fi
 for widget in "${widgets[@]}"; do
+    # Omarchy-only widgets (they need an omarchy-* command, e.g. Omarchy Update) stay out of
+    # native packages: a package can't tell whether it lands on Omarchy, and Debian and Fedora
+    # never are. Omarchy users get them from the per-user installer, which checks.
+    [[ $(jq -r '."X-JC372-Requires" // ""' "$widget") == omarchy-* ]] && continue
     id=$(jq -er '.KPlugin.Id | select(test("^com\\.github\\.jc372\\.[a-z]+$"))' "$widget")
     destination="$root/usr/share/plasma/plasmoids/$id"
     install -d "$destination"

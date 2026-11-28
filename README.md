@@ -14,7 +14,7 @@
 
 Confirmed on the ASUS Zenbook A16 with Snapdragon X2 Elite. See the [test notes](docs/STATE.md#tested-on) for feature coverage.
 
-On an Omarchy installation, compatible widgets share Omarchy's data and settings. On other KDE Plasma installations, Agents uses bundled collectors and KDE desktop helpers. Omarchy Update requires Omarchy. Widgets is an independent project inspired in part by Omarchy.
+On an Omarchy installation, compatible widgets share Omarchy's data and settings. On other KDE Plasma installations, Agents uses bundled collectors and KDE desktop helpers. Omarchy Update requires Omarchy and is only offered there. Widgets is an independent project inspired in part by Omarchy.
 
 ## What's included
 

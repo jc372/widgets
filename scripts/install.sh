@@ -43,8 +43,15 @@ done
 dest="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids"
 
 # What's on offer: every folder in plasmoids/, numbered in that order. A widget that needs
-# something this machine doesn't have (Omarchy Update needs Omarchy) can't be picked.
-mapfile -t all_names < <(ls plasmoids)
+# something this machine doesn't have (Tailscale needs tailscale) is listed but can't be picked;
+# one that only makes sense on Omarchy (it needs an omarchy-* command) isn't offered at all
+# where Omarchy isn't installed.
+all_names=()
+for name in $(ls plasmoids); do
+  requires=$(jq -r '."X-JC372-Requires" // empty' "plasmoids/$name/metadata.json")
+  [[ $requires == omarchy-* ]] && ! command -v "$requires" >/dev/null && continue
+  all_names+=("$name")
+done
 title=() desc=() status=() ok=() installed=() default_off=()
 for name in "${all_names[@]}"; do
   m=plasmoids/$name/metadata.json
@@ -144,7 +151,11 @@ for name in "${names[@]}"; do
   # A widget that needs something this machine doesn't have (System update needs Omarchy) is skipped.
   requires=$(jq -r '."X-JC372-Requires" // empty' "$dir/metadata.json")
   if [[ -n $requires ]] && ! command -v "$requires" >/dev/null; then
-    echo "skipped    $id (needs $requires; $(jq -r .KPlugin.Name "$dir/metadata.json") is for Omarchy machines)"
+    if [[ $requires == omarchy-* ]]; then
+      echo "skipped    $id ($(jq -r .KPlugin.Name "$dir/metadata.json") is for Omarchy machines)"
+    else
+      echo "skipped    $id (needs $requires)"
+    fi
     continue
   fi
   ids+=("$id")

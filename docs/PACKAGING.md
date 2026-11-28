@@ -17,7 +17,7 @@ These commands take a local package from a [Widgets release](https://github.com/
 
 Native packages put the widget files under `/usr/share/plasma/plasmoids`. Open **Add Widgets** or **Configure System Tray → Entries** to place a widget. New installations may need a fresh Plasma session for the picker to refresh. Native packages leave personal Plasma and KWin settings to the user. Use the per-user installer if you want automatic tray placement and Shrew's custom KWin taskbar rule. An existing per-user widget copy may take precedence over a system-wide package.
 
-The full collection includes Omarchy Update and Tailscale. Their host commands are required to use those features.
+The full collection includes Tailscale, which needs the `tailscale` command to do anything. It leaves out Omarchy Update: a package can't tell whether it lands on Omarchy (Debian and Fedora never do), so Omarchy users install that widget with the per-user installer, which offers it only where Omarchy is installed.
 
 ## Building release files
 

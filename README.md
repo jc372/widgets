@@ -140,8 +140,9 @@ widgets' own collectors — `install.sh` copies `plasmoids/*/contents/code` (and
 Agents collectors use) into the extension, so there is one implementation of each measurement. The KDE
 files are only read, never modified, and the KDE install path is unchanged.
 
-Tested on Debian 13 with GNOME Shell 48.7: Shrew (CPU · memory in the panel), Tailscale, Power and Agents
-indicators all report live data. Menus are built but have not been clicked through yet.
+Tested with GNOME Shell 48.7 (Debian 13), 50.6 (Fedora 44) and 51.1 (Arch): Shrew (CPU · memory in the
+panel), Tailscale, Power and Agents indicators all report live data on each. Menus are built but have not been
+clicked through yet.
 
 ## Install on KDE Plasma
 

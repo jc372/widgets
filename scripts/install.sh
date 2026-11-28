@@ -60,8 +60,10 @@ if pgrep -x plasmashell >/dev/null; then
     kquitapp6 plasmashell 2>/dev/null || true
     (setsid plasmashell >/dev/null 2>&1 &)
   fi
-  for _ in $(seq 30); do
-    busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'print(1)' >/dev/null 2>&1 && break
+  # Wait until Plasma answers and its panels have loaded (up to ~30 s).
+  for _ in $(seq 60); do
+    n=$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s 'print(panels().length)' 2>/dev/null | grep -oE '[0-9]+' | head -1)
+    [[ ${n:-0} -gt 0 ]] && break
     sleep 0.5
   done
 else
@@ -77,10 +79,19 @@ if (p.length === 0) { print('no panel'); } else {
   for (var i = 0; i < ids.length; i++) {
     var found = false;
     for (var j = 0; j < p.length; j++) { var w = p[j].widgets(); for (var k = 0; k < w.length; k++) if (w[k].type === ids[i]) found = true; }
-    if (!found) { p[0].addWidget(ids[i]); out.push('added to panel  ' + ids[i]); }
+    if (!found) {
+      var added = null;
+      try { added = p[0].addWidget(ids[i]); } catch (e) { out.push('could not add ' + ids[i] + ': ' + e); continue; }
+      out.push(added ? 'added to panel  ' + ids[i] : 'could not add ' + ids[i] + ' (is the panel layout locked? right-click the desktop → Unlock Widgets)');
+    }
     else out.push('already on a panel  ' + ids[i]);
   }
   print(out.join('\n'));
 }"
-busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$script" 2>/dev/null |
-  sed -E 's/^s "//; s/"$//; s/\\n/\n/g' || echo "Couldn't reach plasmashell; add the widgets by hand: right-click the panel → Add Widgets…"
+if out=$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$script" 2>&1); then
+  sed -E 's/^s "//; s/"$//; s/\\n/\n/g' <<<"$out"
+else
+  echo "Couldn't add the widgets to a panel: $out"
+  echo "Add them by hand: right-click the panel → Add Widgets… → search for Agents and Power."
+  exit 1
+fi

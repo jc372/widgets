@@ -13,7 +13,8 @@ specific to this project and wins where it is more specific.
     scripts/install.sh --link [widget...] # dev install: symlink into ~/.local/share/plasma/plasmoids
     systemctl --user restart plasma-plasmashell.service   # reload the panel after an edit
     scripts/package.sh [widget...]        # dist/<widget>-<version>.plasmoid
-    scripts/release.sh [--final] [tag]    # GitHub release with individual packages and the installer bundle
+    scripts/package-native.sh {source|arch|deb|rpm} TAG [out] [all|shrew]
+    scripts/release.sh [--final] [--native-dir DIR] [tag]    # GitHub release with individual packages and the installer bundle
 
 `check.sh` needs a running Plasma session. Screenshots don't work from an agent under KWin (no wlr screencopy, and
 the KWin screenshot D-Bus interface is restricted), so visual checks are the user's. Say so in your report.

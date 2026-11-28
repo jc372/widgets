@@ -4,18 +4,22 @@
 #
 #   scripts/release.sh                  a pre-release tagged with today's date (YYYY.MM.DD)
 #   scripts/release.sh --final [tag]    a normal release
+#   scripts/release.sh --native-dir DIR [tag]  attach both native package sets
 #
 # Needs gh (logged in) and a clean, pushed main.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-pre=--prerelease tag=""
-for a in "$@"; do
-  case $a in
+pre=--prerelease tag="" native_dir=""
+while (($#)); do
+  case $1 in
     --final) pre="" ;;
-    -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
-    *) tag=$a ;;
+    --native-dir) native_dir=$(realpath -- "${2:?Missing native package directory}"); shift ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    -*) echo "release.sh: unknown option $1" >&2; exit 2 ;;
+    *) tag=$1 ;;
   esac
+  shift
 done
 tag=${tag:-$(date +%Y.%m.%d)}
 
@@ -23,9 +27,30 @@ tag=${tag:-$(date +%Y.%m.%d)}
 git fetch -q
 [[ $(git rev-parse HEAD) == $(git rev-parse '@{u}') ]] || { echo "release.sh: push first (HEAD isn't origin's)" >&2; exit 1; }
 
-rm -rf dist
 artifacts=$(scripts/package.sh)
 mapfile -t files <<<"$artifacts"
+if [[ -n $native_dir ]]; then
+  shopt -s nullglob
+  for spec in 'jc372-widgets:all' 'jc372-shrew:shrew'; do
+    name=${spec%:*}
+    scope=${spec#*:}
+    arch=()
+    for extension in zst xz gz; do
+      candidate="$native_dir/$name-$tag-1-any.pkg.tar.$extension"
+      [[ ! -f $candidate ]] || arch+=("$candidate")
+    done
+    deb="$native_dir/${name}_${tag}-1_all.deb"
+    rpm=("$native_dir/$name-$tag-1"*.noarch.rpm)
+    if ((${#arch[@]} != 1 || ${#rpm[@]} == 0)) || [[ ! -f $deb ]]; then
+      echo "release.sh: missing $tag Arch, Debian, or RPM package for $name in $native_dir" >&2
+      exit 1
+    fi
+    files+=("${arch[@]}" "$deb" "${rpm[@]}")
+    source_files=$(scripts/package-native.sh source "$tag" dist "$scope")
+    mapfile -t source_assets <<<"$source_files"
+    files+=("${source_assets[@]}")
+  done
+fi
 notes=$(mktemp); trap 'rm -f "$notes"' EXIT
 {
   echo "Download only the widgets you want. Each \`.plasmoid\` installs on its own:"
@@ -35,6 +60,11 @@ notes=$(mktemp); trap 'rm -f "$notes"' EXIT
   echo "For the full collection, download \`widgets-installer.tar.gz\`, extract it, and run \`./scripts/install.sh\`"
   echo "from the extracted \`widgets-installer\` directory. The checklist lets you choose which widgets to put in the KDE Plasma system tray."
   echo
+  if [[ -n $native_dir ]]; then
+    echo "Native packages are available for the full collection (jc372-widgets) and Shrew alone (jc372-shrew)."
+    echo "See the repository's native packaging guide for install commands."
+    echo
+  fi
   echo "| Widget | Version | What it does | Download |"
   echo "|---|---|---|---|"
   for f in "${files[@]}"; do

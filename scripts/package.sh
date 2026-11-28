@@ -19,6 +19,6 @@ done
 # Include the source packages the installer discovers from metadata.
 if (($# == 0)); then
   bundle="$PWD/dist/widgets-installer.tar.gz"
-  tar -czf "$bundle" --transform 's,^,widgets-installer/,' README.md LICENSE docs/STATE.md docs/screenshots scripts/install.sh plasmoids
+  tar -czf "$bundle" --transform 's,^,widgets-installer/,' README.md LICENSE docs/PACKAGING.md docs/STATE.md docs/screenshots scripts/install.sh plasmoids
   echo "$bundle"
 fi

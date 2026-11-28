@@ -201,5 +201,7 @@ As of: 2026-11-27
 - Optionally an inline sign-in via a stdin relay.
 - Later: install and run models from the widget (Omarchy's `omarchy-local-ai` catalog, GPU machines only), and pi
   as an alternative to opencode for local models.
-- First public release: publish all current individual packages and `widgets-installer.tar.gz` using `scripts/release.sh`.
+- First public release: use `scripts/release.sh --native-dir DIR` to attach the individual widgets,
+  the per-user installer and the Arch, Debian and Fedora packages for Shrew and the collection.
+  See [Packaging](PACKAGING.md) for the KDE Store, AUR and binary repository routes.
   CachyOS testing was reported by jc. Its Plasma version and feature coverage are pending in the test log.

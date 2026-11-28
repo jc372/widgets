@@ -1,0 +1,19 @@
+pkgname=@PACKAGE@
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='@DESCRIPTION@'
+arch=('any')
+url='https://github.com/jc372/widgets'
+license=('MIT')
+depends=('plasma-workspace>=6' @DEPENDS@)
+makedepends=('jq')
+optdepends=(@OPTIONAL@)
+conflicts=('@CONFLICT@')
+source=("${url}/releases/download/${pkgver}/@SOURCE@-${pkgver}.tar.gz")
+sha256sums=('@SHA256@')
+
+package() {
+    cd "@SOURCE@-$pkgver"
+    bash packaging/install-files.sh "$pkgdir" @SCOPE@
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

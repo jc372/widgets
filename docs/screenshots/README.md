@@ -16,7 +16,11 @@ These screenshots show the widget interfaces rendered offscreen with sample data
 
 ## Tailscale
 
-![Tailscale popup showing a connected example tailnet, an exit node picker, and example devices](tailscale.png)
+![Tailscale popup showing a connected example tailnet, a live traffic graph, an exit node picker, and device activity](tailscale.png)
+
+### Tailscale read-only
+
+![Tailscale read-only popup showing demo traffic and devices alongside the operator permission instructions](tailscale-read-only.png)
 
 ## Agents
 

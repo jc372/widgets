@@ -79,23 +79,14 @@ Battery, power draw and power profiles, modelled on Omarchy's power panel.
 
 ### Tailscale
 
-![Tailscale popup with a sample tailnet, exit node, and example devices](docs/screenshots/tailscale.png)
+![Tailscale popup with sample traffic, an exit node, and example devices](docs/screenshots/tailscale.png)
 
-Modelled on Omarchy's Tailscale panel, using only the `tailscale` CLI, so it works on any distro.
+See your connection, device details, and live tunnel traffic from the Plasma tray. The widget uses the `tailscale` CLI.
 
-- **Panel:** the Tailscale dot mark, dimmed when disconnected, amber when it needs a login. Middle-click connects or
-  disconnects, as does right-click → Connect/Disconnect.
-- **Popup:**
-  - a connect switch
-  - this machine and its IP
-  - the account picker, when there's more than one account
-  - the exit node (none, or any machine that offers one)
-  - your machines, online first ("Show offline" lists the rest). Click one to copy its IP; its ⋮ menu copies the
-    name or DNS name, or **sends files with Taildrop**.
-- **Log in:** when Tailscale needs a login, a button opens the login page in your browser.
-- **Permission:** changing Tailscale needs root or Tailscale's "operator" role. If it's missing, the popup offers to
-  grant it to your user (`pkexec tailscale set --operator=$USER`, which asks for your password once).
-- Receiving Taildrop files isn't covered; use `tailscale file get`.
+- **Tray:** the Tailscale mark dims when disconnected. Middle-click connects or disconnects when your user has control permission.
+- **Traffic:** see current receive and send rates, the last 15 minutes of activity, and tunnel totals.
+- **Machines:** see who's online, whether the connection is direct or relayed, and each machine's traffic. Click a machine to copy its IP, or open its menu to copy its name or DNS name or send files with Taildrop when available.
+- **Controls:** switch accounts or exit nodes, log in, and open the Tailscale admin console from the popup. Connection and settings controls require root or Tailscale's operator role. Without that permission, the popup shows a [read-only view](docs/screenshots/README.md#tailscale-read-only).
 
 ### Omarchy Update (Omarchy only)
 
@@ -143,6 +134,10 @@ kpackagetool6 -t Plasma/Applet -i <file>.plasmoid
 ```
 
 Use the bundle if you want the installer to register Shrew's custom KWin taskbar icon. To uninstall, remove the widget from the panel or tray, then run `kpackagetool6 -t Plasma/Applet -r com.github.jc372.<id>`.
+
+### Native distribution packages
+
+For Shrew by itself or the full collection, see the [native packaging and store guide](docs/PACKAGING.md). It covers Arch, Debian, Fedora, and the per-user install route on Bazzite.
 
 ## Development
 

@@ -2,7 +2,7 @@
 
 **Desktop widgets for KDE Plasma 6.** Add live system details, battery controls, AI agent usage, and network tools to the Plasma system tray or panel.
 
-[Downloads and releases](https://github.com/jc372/widgets/releases) · [Installation](#install-on-kde-plasma) · [Widgets](#whats-included)
+[Downloads](#downloads) · [Installation](#install-on-kde-plasma) · [Widgets](#whats-included)
 
 ## KDE Plasma compatibility
 
@@ -94,14 +94,31 @@ Omarchy's update indicator: it checks with `omarchy-update-available` every 6 ho
 updates are waiting, and its popup lists them and runs `omarchy-update` in Omarchy's terminal. On other distros it
 isn't installed, because they have their own updater (Discover on KDE).
 
-## Install on KDE Plasma
+## Downloads
 
-Open [Releases](https://github.com/jc372/widgets/releases) and choose a download.
+[Download the installer bundle](https://github.com/jc372/widgets/releases/download/2026.11.28/widgets-installer.tar.gz) to choose and install multiple widgets for your user. It works from a KDE Plasma 6 session, including Bazzite KDE.
 
-| Download | Use it to |
+### Individual Plasma widgets
+
+| Widget | Download |
 | --- | --- |
-| **`widgets-installer.tar.gz`** | Choose one or more widgets in a terminal checklist, install or upgrade them for your user, and add them to the Plasma tray. |
-| **Individual `.plasmoid`** | Install just one widget from Plasma's widget picker. |
+| Agents 1.2.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/agents-1.2.0.plasmoid) |
+| Shrew 1.8.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/monitor-1.8.0.plasmoid) |
+| Power 1.2.3 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/power-1.2.3.plasmoid) |
+| Tailscale 1.2.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/tailscale-1.2.0.plasmoid) |
+| Omarchy Update 1.1.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/update-1.1.0.plasmoid) |
+
+### Native packages
+
+| Distribution | Shrew only | All widgets |
+| --- | --- | --- |
+| Arch, CachyOS, Omarchy | [.pkg.tar.xz](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew-2026.11.28-1-any.pkg.tar.xz) | [.pkg.tar.xz](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets-2026.11.28-1-any.pkg.tar.xz) |
+| Debian-based Plasma 6 | [.deb](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew_2026.11.28-1_all.deb) | [.deb](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets_2026.11.28-1_all.deb) |
+| Fedora 44 KDE | [.rpm](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew-2026.11.28-1.fc44.noarch.rpm) | [.rpm](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets-2026.11.28-1.fc44.noarch.rpm) |
+
+See [native install commands](docs/PACKAGING.md) or [all releases](https://github.com/jc372/widgets/releases).
+
+## Install on KDE Plasma
 
 ### Installer bundle
 
@@ -134,20 +151,6 @@ kpackagetool6 -t Plasma/Applet -i <file>.plasmoid
 ```
 
 Use the bundle if you want the installer to register Shrew's custom KWin taskbar icon. To uninstall, remove the widget from the panel or tray, then run `kpackagetool6 -t Plasma/Applet -r com.github.jc372.<id>`.
-
-### Native distribution packages
-
-For Shrew by itself or the full collection, see the [native packaging and store guide](docs/PACKAGING.md). It covers Arch, Debian, Fedora, and the per-user install route on Bazzite.
-
-## Development
-
-    scripts/install.sh --link     # symlink the repo into Plasma, so edits go live after a shell restart
-    scripts/check.sh              # each widget loads without QML errors (needs a Plasma session)
-    scripts/doctor.sh             # a diagnostics report to attach to an issue
-    scripts/package.sh            # individual packages and the installer archive in dist/
-    scripts/release.sh            # a GitHub pre-release (tag YYYY.MM.DD) with individual packages and the installer bundle
-    scripts/vendor-omarchy.sh     # refresh the bundled Omarchy agent scripts (pinned commit)
-    AGENTS_MODE=kde ...           # force KDE mode on an Omarchy machine, for testing
 
 ## Hiding Plasma's own battery icon
 

@@ -169,8 +169,9 @@ As of: 2026-11-27
   so restarting the unit started a second shell that exited at once, and the old one kept the old widgets while
   the install reported success. `restart_plasma` now restarts the unit only when its MainPID is the running shell;
   otherwise it quits the shell (`kquitapp6`), waits for it to exit and starts a new one (`kstart`, else `setsid`),
-  and waits for a shell with a new PID to answer. Tested against stub commands for both cases; a real run on that
-  desktop is next.
+  and waits for a shell with a new PID to answer. Tested against stub commands for both cases, and for real on
+  that desktop: `install.sh monitor agents` replaced the day-old shell with a new one, which loaded both widgets
+  with no QML errors.
 - **Agents launch settings** (2026-11-28): the KDE stand-in `omarchy-agent` ran each CLI bare, so Codex opened in
   its default workspace-write sandbox with network off and couldn't clone or fetch (seen on the CachyOS desktop).
   It now launches every agent with the same flags as Omarchy's `omarchy-agent` at the vendored commit (Codex

@@ -12,13 +12,17 @@ for name in "${names[@]}"; do
   version=$(jq -r .KPlugin.Version "plasmoids/$name/metadata.json")
   out="$PWD/dist/$name-$version.plasmoid"
   rm -f "$out"
-  (cd "plasmoids/$name" && zip -qr "$out" metadata.json contents)
+  # Only files git tracks, so nothing untracked in the checkout (caches, scratch files) ships.
+  # -X: no extra attributes, so the builder's user and group ids aren't stored.
+  (cd "plasmoids/$name" && git ls-files -- metadata.json contents | zip -qX "$out" -@)
   echo "$out"
 done
 
 # Include the source packages the installer discovers from metadata.
 if (($# == 0)); then
   bundle="$PWD/dist/widgets-installer.tar.gz"
-  tar -czf "$bundle" --transform 's,^,widgets-installer/,' README.md LICENSE docs/PACKAGING.md docs/STATE.md docs/screenshots scripts/install.sh plasmoids
+  # User-facing files only: docs/STATE.md is the maintainers' development log and stays out.
+  git ls-files -- README.md LICENSE docs/PACKAGING.md docs/screenshots scripts/install.sh plasmoids |
+    tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$bundle" --transform 's,^,widgets-installer/,' -T -
   echo "$bundle"
 fi

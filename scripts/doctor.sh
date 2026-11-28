@@ -1,11 +1,27 @@
 #!/bin/bash
-# Collect what's needed to debug the widgets on this machine, safe to paste into an issue
-# (email addresses are masked, and no usage records or tokens are printed).
+# Collect what's needed to debug the widgets on this machine, to paste into an issue. The whole
+# report is masked: your home directory, user name, host name, email addresses and IP addresses
+# are replaced, and no usage records or tokens are printed. Read it over before posting anyway.
 #
 #   scripts/doctor.sh                 print the report
 #   scripts/doctor.sh > doctor.txt    save it to attach
 cd "$(dirname "$0")/.."
-mask() { sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g'; }
+# Literal replacements (home, user, host) go through awk so no character in them needs escaping.
+mask() {
+  awk -v home="$HOME" -v user="$(id -un)" -v host="$(hostname 2>/dev/null || cat /etc/hostname 2>/dev/null)" '
+    function swap(s, from, to,   i, out) {
+      if (from == "") return s
+      out = ""
+      while ((i = index(s, from)) > 0) { out = out substr(s, 1, i - 1) to; s = substr(s, i + length(from)) }
+      return out s
+    }
+    { print swap(swap($0, home, "~"), host, "<host>") }' |
+  # The user name only as a whole word, so short names don't mangle e.g. "jc372" in widget ids.
+  sed -E "s/\\b$(id -un | sed 's/[^A-Za-z0-9_]/\\&/g')\\b/<user>/g" |
+  sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g
+          s/\b([0-9]{1,3}\.){3}[0-9]{1,3}\b/<ip>/g
+          s/\b([0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}\b/<ip6>/g'
+}
 section() { printf '\n## %s\n' "$1"; }
 plasmoids="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids"
 
@@ -35,7 +51,7 @@ fc-list ':charset=f16a3' family 2>/dev/null | head -1 | sed 's/^/nerd font: /' |
 
 section "Installed widgets"
 kpackagetool6 -t Plasma/Applet -l 2>/dev/null | grep -E 'jc372' || echo "none found by kpackagetool6"
-ls -la "$plasmoids" 2>&1 | grep -E 'jc372|total' || echo "no $plasmoids"
+ls -lgo "$plasmoids" 2>&1 | grep -E 'jc372|total' || echo "no $plasmoids"
 for d in "$plasmoids"/com.github.jc372.*; do
   [[ -e $d ]] || continue
   echo "$(basename "$d"): version $(jq -r .KPlugin.Version "$d/metadata.json" 2>/dev/null), $(find -L "$d" -type f | wc -l) files, non-executable scripts: $(find -L "$d/contents" -path '*bin/*' -type f ! -perm -u+x 2>/dev/null | wc -l)"
@@ -61,14 +77,14 @@ for w in agents power; do
     case $w in
       agents) jq -c '{mode, agents: [.records[].id], default, local: [.local[]? | {name, online}], detected: [.detected[]?.name]}' <<<"$out" ;;
       power) jq -c '{battery: .battery, profiles: [.profiles[]? | .name + (if .active then "*" else "" end)], onBattery, history: (.rate | length)}' <<<"$out" ;;
-    esac | sed "s/^/$w: /" | mask
+    esac | sed "s/^/$w: /"
   else
-    echo "$w: state.sh exit $rc:"; head -20 <<<"$out" | mask
+    echo "$w: state.sh exit $rc:"; head -20 <<<"$out"
   fi
 done
 
 section "Plasma log (this boot, widget lines)"
 journalctl --user -b --no-pager -o short-iso 2>/dev/null |
-  grep -E 'jc372|plasmoids/|agents:|power:|Could not find plugin|Failed to load|kpackage' | tail -60 | mask
+  grep -E 'jc372|plasmoids/|agents:|power:|Could not find plugin|Failed to load|kpackage' | tail -60
 echo "(end)"
-} 2>&1
+} 2>&1 | mask

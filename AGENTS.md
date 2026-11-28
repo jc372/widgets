@@ -71,6 +71,12 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
   false and saving the item with `grabToImage` from `plasmawindowed`. An icon drawn in QML (Shrew's `ShrewIcon`)
   uses no font, so it has one path; render it offscreen at 22/32/48 px on a dark and a light panel instead.
 - `check.sh` greps the journal by id and repo path; a `--link` install logs its repo path, not its id.
+- **Nothing private ships.** Packages and archives hold only git-tracked files (`git ls-files`; outside a git
+  checkout, files on disk minus caches and editor leftovers), with owner `0:0` in tars and no UID/GID fields in
+  zips (`zip -X`). The installer bundle leaves out `docs/STATE.md`. Screenshots use sample data (documentation
+  IP ranges, `example`/`demo` names) and carry no text or time chunks. Don't write a maintainer's hostname,
+  serial numbers or personal hardware telemetry into the repo; describe the machine by model in the test table.
+  `scripts/doctor.sh` masks the home directory, user, host, emails and IPs across its whole report.
 
 ## Where things are
 

@@ -7,7 +7,7 @@ and ask if it's still unclear.
 | Owner | GitHub | Role | Tools | Machines | Notes file |
 |---|---|---|---|---|---|
 | jc | `jc372` | owner, maintainer | Claude Code (also Codex, opencode) | Omarchy + Plasma on ARM64; CachyOS x86 | `agents/jc/claude.md` |
-| Ethan | `ebott9066` | collaborator, tester | Codex | Bazzite (KDE, Fedora Atomic, x86) | `agents/ebott9066/codex.md` |
+| ebott9066 | `ebott9066` | collaborator, tester | Codex | Bazzite (KDE, Fedora Atomic, x86) | `agents/ebott9066/codex.md` |
 
 ## Precedence
 
@@ -17,7 +17,7 @@ and ask if it's still unclear.
 
 ## Working together
 
-- `main` is jc's. Ethan's changes go on an `ethan/<topic>` branch with a pull request, unless jc says otherwise.
+- `main` is jc's. ebott9066's changes go on an `ebott9066/<topic>` branch with a pull request, unless jc says otherwise.
 - Test results go in a GitHub issue (or the PR), with the machine, distro, Plasma version, and the output of
   `scripts/check.sh`. Then update the testing table in `docs/STATE.md`.
 - Always `git fetch` before pushing. Never force-push `main`.

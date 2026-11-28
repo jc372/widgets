@@ -38,10 +38,20 @@ source_archive="$work/$source_name"
 
 # Normalize archive metadata so the AUR checksum matches the published source
 # when both are built from the same checkout.
-tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
-    --exclude=__pycache__ --exclude='*.pyc' \
-    --transform "s,^,$prefix-$version/," -cf - \
-    LICENSE packaging/install-files.sh "${widget_sources[@]}" | gzip -n > "$source_archive"
+# Only files git tracks, so nothing untracked in the checkout (caches, scratch files) ships. Where
+# git can't be used (a build container without it, or one that won't trust a mounted checkout),
+# fall back to the files on disk minus caches and editor leftovers.
+package_files() {
+    if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        git ls-files -- "$@"
+    else
+        find "$@" -type f ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*~' ! -name '*.swp' \
+            ! -name '*.orig' ! -name '*.rej' | sort
+    fi
+}
+package_files LICENSE packaging/install-files.sh "${widget_sources[@]}" |
+    tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
+        --transform "s,^,$prefix-$version/," -cf - -T - | gzip -n > "$source_archive"
 
 if [[ $format == source || $format == arch ]]; then
     checksum=$(sha256sum "$source_archive" | cut -d' ' -f1)
@@ -56,16 +66,18 @@ case $format in
     source)
         cp "$source_archive" "$output/$source_name"
         (cd "$work" && makepkg --printsrcinfo > .SRCINFO)
-        tar -czf "$output/$prefix-aur-$version.tar.gz" -C "$work" PKGBUILD .SRCINFO
+        tar --owner=0 --group=0 --numeric-owner -czf "$output/$prefix-aur-$version.tar.gz" -C "$work" PKGBUILD .SRCINFO
         printf '%s\n' "$output/$source_name" "$output/$prefix-aur-$version.tar.gz"
         ;;
     arch)
         (cd "$work" && PKGDEST="$output" makepkg --nodeps --noconfirm)
         ;;
     deb)
+        # Staged from the source archive, like the Arch and RPM builds, so the .deb holds the same files.
         stage="$work/deb"
-        bash packaging/install-files.sh "$stage" "$scope"
-        install -Dm644 LICENSE "$stage/usr/share/doc/$package/copyright"
+        tar -xzf "$source_archive" -C "$work"
+        (cd "$work/$prefix-$version" && bash packaging/install-files.sh "$stage" "$scope" &&
+            install -Dm644 LICENSE "$stage/usr/share/doc/$package/copyright")
         mkdir -p "$stage/DEBIAN"
         cat > "$stage/DEBIAN/control" <<CONTROL
 Package: $package

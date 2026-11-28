@@ -22,7 +22,7 @@ As of: 2026-11-27
     `state.sh`, `omarchy-agent-account-list`, `omarchy-i18n` and the default-agent stand-in also work.
   - Power: the upower, powerprofilesctl and /proc fallbacks give the same readings as Omarchy's scripts.
     `profile.sh` sets and remembers profiles in `~/.local/state/com.github.jc372.power/`.
-- The repo is shared with `ebott9066` (write access) for testing on Bazzite; see `agents/REGISTRY.md`.
+- `ebott9066` tests on Bazzite; see `agents/REGISTRY.md`.
 
 - **Local model servers** (agents 1.1.0): `local.sh` detect, probe, add, list and remove were tested against a
   stand-in OpenAI-compatible server on port 8080. opencode 2.4.2 accepts the launch-time provider
@@ -43,12 +43,12 @@ As of: 2026-11-27
 
 - **Power profiles without powerprofilesctl** (power 1.1.2): read and set over D-Bus
   (`org.freedesktop.UPower.PowerProfiles`, else `net.hadess.PowerProfiles`), which power-profiles-daemon and
-  tuned-ppd (Bazzite) both provide. Tested here with `powerprofilesctl` and Omarchy hidden. Ethan's report:
+  tuned-ppd (Bazzite) both provide. Tested here with `powerprofilesctl` and Omarchy hidden. ebott9066's report:
   the buttons were missing on Bazzite, most likely because Bazzite ships no `powerprofilesctl`.
 - **mise release age** (agents 1.1.2): newer mise rejects `MISE_MINIMUM_RELEASE_AGE=0`, which Omarchy's sign-in
   sets ("use an integer with s, m, M, d, w"). The stand-in turns a bare number into days (`0d`) as its first step,
   before mise's installer runs (1.1.1 unset it too late, so the first install still failed). Tested against a mock
-  of the stricter mise. Ethan hit this on Bazzite.
+  of the stricter mise. ebott9066 hit this on Bazzite.
 
 - **CLI not found after its install** (agents 1.1.3): on a first sign-in, mise's shims folder didn't exist yet when
   the widget built PATH, so `codex login` failed ("env: codex: No such file or directory"). PATH now always includes
@@ -110,7 +110,7 @@ As of: 2026-11-27
   More graphs: per-core charts or bars, memory composition bar, pressure bars, per-disk and per-interface charts,
   filesystem and temperature bars. View options (open-on tab, processes heatmap/list, cores graphs/bars,
   temperatures bars/list, interval) are saved in the widget config, set from a View menu or Configure….
-  The battery model (this firmware reports `340758`) moved from beside the wattage into the details as "Battery
+  The battery model (some firmware reports a bare number) moved from beside the wattage into the details as "Battery
   model"; the signed hwmon battery power channel shows as a positive draw with its direction.
   Verified: every page rendered offscreen with real samples at 1120 and 700 px, two GPUs (the second synthetic,
   NVIDIA-shaped) laid out without overlap, `check.sh` ok, Plasma reload with no widget errors. Not checked: the
@@ -154,8 +154,7 @@ As of: 2026-11-27
   wear, SMART failing, bad sectors or failing attributes. Read on dashboard open and on the Storage page when
   over 5 minutes old (~40 ms, no drive scan). Storage page: a health panel per drive (badge, wear/spare/
   temperature bars, counter tiles, all ATA attributes behind a disclosure); the Overview disk card says
-  "drive health OK" / "drive needs attention". Verified on the Zenbook's Samsung 990 PRO (43 unsafe shutdowns,
-  0% wear); the ATA path only against mocked UDisks replies, not a real SATA drive.
+  "drive health OK" / "drive needs attention". Verified on the test laptop's NVMe SSD; the ATA path only against mocked UDisks replies, not a real SATA drive.
 - **Tailscale 1.2.0** (2026-11-28): restyled like Power and Agents (`ui/Popup.qml`, which takes the widget as `w`
   so it can be rendered offscreen with sample data): a hero row (mark, this machine and IP, machines online),
   a 15-minute tunnel throughput graph from `tailscale0`'s byte counters (sampled with every reading, so it has
@@ -178,7 +177,7 @@ As of: 2026-11-27
 |---|---|---|---|---|---|---|---|---|
 | ASUS Zenbook A16 (Snapdragon X2 Elite) | Omarchy + Plasma | aarch64 | 6.8.0 | yes (and forced KDE mode) | loads, data ok | loads, data ok | loads, data ok | loads |
 | jc | CachyOS with KDE Plasma | x86_64 | version pending | no | coverage pending | coverage pending | coverage pending | n/a |
-| (Ethan) | Bazzite | x86_64 | | no | sign-in being fixed | buttons fixed in 1.1.2? | | n/a |
+| ebott9066 | Bazzite | x86_64 | | no | sign-in being fixed | buttons fixed in 1.1.2? | | n/a |
 
 ## In flight
 

@@ -173,11 +173,12 @@ As of: 2026-11-27
 
 ## Tested on
 
-| Machine | Distro | Arch | Plasma | Omarchy | Agents | Power | Tailscale | Update |
-|---|---|---|---|---|---|---|---|---|
-| ASUS Zenbook A16 (Snapdragon X2 Elite) | Omarchy + Plasma | aarch64 | 6.8.0 | yes (and forced KDE mode) | loads, data ok | loads, data ok | loads, data ok | loads |
-| jc | CachyOS with KDE Plasma | x86_64 | version pending | no | coverage pending | coverage pending | coverage pending | n/a |
-| ebott9066 | Bazzite | x86_64 | | no | sign-in being fixed | buttons fixed in 1.1.2? | | n/a |
+| Machine | Distro | Arch | Plasma | Omarchy | Shrew | Agents | Power | Tailscale | Update |
+|---|---|---|---|---|---|---|---|---|---|
+| ASUS Zenbook A16 (Snapdragon X2 Elite) | Omarchy + Plasma | aarch64 | 6.8.0 | yes (and forced KDE mode) | loads, data ok | loads, data ok | loads, data ok | loads, data ok | loads |
+| ayn (Intel Arrow Lake iGPU + NVIDIA GTX 1070) | CachyOS, KWin Wayland | x86_64 | 6.8.3 | no | installer bundle installs all four widgets and adds them to the tray. GPU page reads both adapters: i915 (clock, max clock) and NVIDIA GTX 1070 (load, clock 139 MHz of 1923 MHz, 30 °C, 12 W, 8 GB VRAM) via `sample.py --graphics` | installs, empty state renders (no accounts) | installs, stands down on a battery-less desktop | installs; `state.sh` reports Running, 4 peers, self `ayn` | n/a |
+| Legion 82RG (Radeon 680M + NVIDIA RTX 3070 Ti) | CachyOS, KWin Wayland | x86_64 | 6.8.3 | no | native package (`pacman -U`) installs cleanly. GPU page reads both adapters: amdgpu 680M (load, 2200 MHz, 38 °C, 10.1 W) and RTX 3070 Ti (load, clock, 34 °C, 10.3 W, 8 GB VRAM) | installs | installs | installs | n/a |
+| widgettest-fed (VM) | Fedora 44 KDE | x86_64 | 6.8.3 | no | native RPM installs to `/usr/share/plasma/plasmoids`, icon and desktop entry present | in package | in package | in package | n/a |
 
 ## In flight
 
@@ -198,6 +199,12 @@ As of: 2026-11-27
   `dbus-monitor` can't subscribe on the system bus as a normal user.
 - power: switching profiles from the popup, the graph's look and the hour buttons haven't been tried.
 - power: Plasma's own battery icon is still in the system tray. Both can be shown.
+- shrew: on a machine with the `vkms` module loaded, `/sys/class/drm` exposes a virtual adapter that the GPU page
+  lists as `faux_driver` next to the real GPUs. Filtering DRM devices without a PCI address would drop it.
+- shrew: brightness/temperature for an Intel iGPU is thin on CachyOS (no `gpu_busy_percent`, no hwmon entry), so the
+  iGPU card shows clock and max clock only while the NVIDIA card on the same box shows the full set.
+- Verification of the tray popups themselves is blocked when the desktop session is locked: `plasmawindowed`
+  renders, but its dashboard stays on "Connecting…" outside plasmashell, and KWin refuses screenshots of the panel.
 
 ## Next
 

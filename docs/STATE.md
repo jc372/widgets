@@ -40,8 +40,10 @@ As of: 2026-11-27
   (`org.freedesktop.UPower.PowerProfiles`, else `net.hadess.PowerProfiles`), which power-profiles-daemon and
   tuned-ppd (Bazzite) both provide. Tested here with `powerprofilesctl` and Omarchy hidden. Ethan's report:
   the buttons were missing on Bazzite, most likely because Bazzite ships no `powerprofilesctl`.
-- **mise release age** (agents 1.1.1): newer mise rejects `MISE_MINIMUM_RELEASE_AGE=0`, which Omarchy's sign-in
-  sets. The stand-in unsets it, which also means no minimum. Ethan hit this on Bazzite.
+- **mise release age** (agents 1.1.2): newer mise rejects `MISE_MINIMUM_RELEASE_AGE=0`, which Omarchy's sign-in
+  sets ("use an integer with s, m, M, d, w"). The stand-in turns a bare number into days (`0d`) as its first step,
+  before mise's installer runs (1.1.1 unset it too late, so the first install still failed). Tested against a mock
+  of the stricter mise. Ethan hit this on Bazzite.
 
 ## Tested on
 

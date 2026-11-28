@@ -24,6 +24,13 @@ for c in kpackagetool6 plasmashell jq python3 curl notify-send gtk-launch upower
   p=$(command -v $c 2>/dev/null) && echo "ok      $c ($p)" || echo "MISSING $c"
 done
 echo "python3: $(python3 --version 2>&1)"
+run="$plasmoids/com.github.jc372.agents/contents/code/run.sh"
+if [[ -f $run ]]; then
+  echo "agents mode: $(bash "$run" 'echo $AGENTS_MODE' 2>&1)"
+  echo "mise for sign-ins: $(bash "$run" 'command -v mise' 2>&1) -> real: $(bash "$run" 'for d in ${PATH//:/ }; do [[ -x $d/mise && $(readlink -f $d/mise) != $(readlink -f "$(command -v mise)") ]] && { $d/mise --version; break; }; done; [[ -x ~/.local/bin/mise ]] && ~/.local/bin/mise --version' 2>&1 | head -1)"
+  grep -q 'MISE_MINIMUM_RELEASE_AGE}d' "$plasmoids/com.github.jc372.agents/contents/vendor/kde-bin/mise" 2>/dev/null \
+    && echo "mise release-age fix: installed" || echo "mise release-age fix: NOT installed (git pull && scripts/install.sh)"
+fi
 fc-list ':charset=f16a3' family 2>/dev/null | head -1 | sed 's/^/nerd font: /' | grep . || echo "nerd font: none (fallback icons)"
 
 section "Installed widgets"

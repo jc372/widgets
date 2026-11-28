@@ -12,8 +12,9 @@
 | CachyOS, Intel graphics + NVIDIA GTX 1070 desktop (x86-64), installer bundle | 6.8.3 |
 | CachyOS, Legion 82RG laptop with Radeon 680M + NVIDIA RTX 3070 Ti (x86-64), native package | 6.8.3 |
 | Fedora 44 KDE (x86-64), native package | 6.8.3 |
+| Debian 13 KDE (x86-64), native package | 6.3.6 |
 
-Confirmed on the ASUS Zenbook A16 with Snapdragon X2 Elite, on CachyOS (KWin Wayland) with the per-user installer bundle and with the native Arch package, and on Fedora 44 KDE with the native RPM. Shrew reads both adapters on dual-GPU machines: Intel + NVIDIA on the CachyOS desktop and Radeon 680M + NVIDIA RTX 3070 Ti on the Legion laptop, each with live load, clock, temperature, power and VRAM. See the [test notes](docs/STATE.md#tested-on) for feature coverage.
+Confirmed on the ASUS Zenbook A16 with Snapdragon X2 Elite, on CachyOS (KWin Wayland) with the per-user installer bundle and with the native Arch package, on Fedora 44 KDE with the native RPM, and on Debian 13 KDE with the native .deb. Shrew reads both adapters on dual-GPU machines: Intel + NVIDIA on the CachyOS desktop and Radeon 680M + NVIDIA RTX 3070 Ti on the Legion laptop, each with live load, clock, temperature, power and VRAM. See the [test notes](docs/STATE.md#tested-on) for feature coverage.
 
 On an Omarchy installation, compatible widgets share Omarchy's data and settings. On other KDE Plasma installations, Agents uses bundled collectors and KDE desktop helpers. Omarchy Update requires Omarchy and is only offered there. Widgets is an independent project inspired in part by Omarchy.
 

@@ -179,6 +179,7 @@ As of: 2026-11-27
 | ayn (Intel Arrow Lake iGPU + NVIDIA GTX 1070) | CachyOS, KWin Wayland | x86_64 | 6.8.3 | no | installer bundle installs all four widgets and adds them to the tray. GPU page reads both adapters: i915 (clock, max clock) and NVIDIA GTX 1070 (load, clock 139 MHz of 1923 MHz, 30 °C, 12 W, 8 GB VRAM) via `sample.py --graphics` | installs, empty state renders (no accounts) | installs, stands down on a battery-less desktop | installs; `state.sh` reports Running, 4 peers, self `ayn` | n/a |
 | Legion 82RG (Radeon 680M + NVIDIA RTX 3070 Ti) | CachyOS, KWin Wayland | x86_64 | 6.8.3 | no | native package (`pacman -U`) installs cleanly. GPU page reads both adapters: amdgpu 680M (load, 2200 MHz, 38 °C, 10.1 W) and RTX 3070 Ti (load, clock, 34 °C, 10.3 W, 8 GB VRAM) | installs | installs | installs | n/a |
 | widgettest-fed (VM) | Fedora 44 KDE | x86_64 | 6.8.3 | no | native RPM installs to `/usr/share/plasma/plasmoids`, icon and desktop entry present | in package | in package | in package | n/a |
+| widgettest-deb (VM) | Debian 13 KDE | x86_64 | 6.3.6 | no | native `.deb` installs with `apt`, four plasmoids in `/usr/share/plasma/plasmoids`; collector returns cores, processes, uptime and the virtio GPU | in package | in package | in package | n/a |
 
 ## In flight
 
@@ -203,6 +204,9 @@ As of: 2026-11-27
   lists as `faux_driver` next to the real GPUs. Filtering DRM devices without a PCI address would drop it.
 - shrew: brightness/temperature for an Intel iGPU is thin on CachyOS (no `gpu_busy_percent`, no hwmon entry), so the
   iGPU card shows clock and max clock only while the NVIDIA card on the same box shows the full set.
+- The Debian 13 test guest has no working GL: plasmashell runs, `kscreen-doctor` reports Output Virtual-1 enabled at
+  1280x800, but `libEGL` cannot create a dri2 screen and both QEMU `screendump` and `ffmpeg -f kmsgrab` return black.
+  Debian coverage is install + data only; capture the dashboard on real hardware.
 - Verification of the tray popups themselves is blocked when the desktop session is locked: `plasmawindowed`
   renders, but its dashboard stays on "Connecting…" outside plasmashell, and KWin refuses screenshots of the panel.
 

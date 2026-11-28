@@ -83,6 +83,12 @@ PlasmoidItem {
         if (p === activeProfile) return
         run(profileSh + " " + (s.onBattery ? "battery" : "ac") + " " + sq(p))
     }
+    // The battery icon's colour: green while plugged in, so charging stands out; amber and red
+    // when low on battery; the normal text colour otherwise.
+    function iconColor() {
+        if (present && !s.onBattery) return Kirigami.Theme.positiveTextColor
+        return lowColor()
+    }
     function lowColor() {
         return fraction <= 0.1 && s.onBattery ? Kirigami.Theme.negativeTextColor
              : fraction <= 0.2 && s.onBattery ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
@@ -152,7 +158,7 @@ PlasmoidItem {
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: Math.round(Math.min(compact.height, Kirigami.Units.iconSizes.medium) * 0.8)
                 verticalAlignment: Text.AlignVCenter
-                color: compact.containsMouse ? Kirigami.Theme.highlightColor : root.lowColor()
+                color: compact.containsMouse ? Kirigami.Theme.highlightColor : root.iconColor()
             }
             PlasmaComponents3.Label {
                 visible: !root.inTray && root.present && Plasmoid.formFactor === PlasmaCore.Types.Horizontal
@@ -229,7 +235,7 @@ PlasmoidItem {
                     text: root.glyph()
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: Kirigami.Units.gridUnit * 2.5
-                    color: root.lowColor()
+                    color: root.iconColor()
                 }
                 ColumnLayout {
                     spacing: 0

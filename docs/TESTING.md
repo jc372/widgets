@@ -36,7 +36,7 @@ installed.
 ## Power
 
 - [ ] The panel shows the battery and, on battery, the draw (e.g. `71% · 6.7W`).
-- [ ] Plug in: within about 5 s the icon shows charging, also at a charge limit (the tooltip then says
+- [ ] Plug in: within about 5 s the icon turns green and shows charging, also at a charge limit (the tooltip then says
       "Plugged in · charge limit reached"). Unplug: back to the plain battery.
 - [ ] The popup shows charge, state, draw, time left, capacity, cycles, charge limit (if supported), CPU and memory.
 - [ ] Power draw / Charge graph, with the 1h/4h/12h/24h buttons.

@@ -1,0 +1,573 @@
+"""Read Linux counters without retaining state or requiring elevated access."""
+
+import csv
+import errno
+import json
+import math
+import os
+import pwd
+import re
+import shutil
+import subprocess
+import time
+from functools import lru_cache
+from pathlib import Path
+
+PROC = Path("/proc")
+SYS = Path("/sys")
+PAGE = os.sysconf("SC_PAGE_SIZE")
+# Files whose read timed out: a power-supply or sensor driver whose firmware stopped answering.
+TIMED_OUT = set()
+
+
+def read(path):
+    try:
+        return path.read_text(errors="replace").strip()
+    except OSError as error:
+        if error.errno == errno.ETIMEDOUT:
+            TIMED_OUT.add(str(path))
+        return ""
+
+
+@lru_cache(maxsize=None)
+def username(uid):
+    try:
+        return pwd.getpwuid(uid).pw_name
+    except KeyError:
+        return str(uid)
+
+
+def processes():
+    rows = []
+    for entry in PROC.iterdir():
+        if not entry.name.isdecimal() or int(entry.name) == os.getpid():
+            continue
+        stat = read(entry / "stat")
+        opening, closing = stat.find("("), stat.rfind(")")
+        parts = stat[closing + 2:].split()
+        if len(parts) < 22 or opening == -1:
+            continue
+        status = read(entry / "status")
+        uid = re.search(r"^Uid:\s+\d+\s+(\d+)", status, re.M)
+        if not uid:
+            continue
+        rows.append({
+            "pid": int(entry.name), "name": stat[opening + 1:closing],
+            "status": parts[0], "threads": int(parts[17]),
+            "ticks": int(parts[11]) + int(parts[12]), "start": parts[19],
+            "rss": max(0, int(parts[21])) * PAGE, "user": username(int(uid[1])),
+        })
+    return rows
+
+
+def storage():
+    rows = []
+    seen = set()
+    for line in read(PROC / "self/mountinfo").splitlines():
+        left, right = line.split(" - ", 1)
+        fields = left.split()
+        kind, device, _ = right.split(maxsplit=2)
+        if kind in {"nfs", "nfs4", "cifs", "smb3", "autofs", "fuse.sshfs"}:
+            continue
+        if not device.startswith("/dev/") and kind not in {"overlay", "zfs"}:
+            continue
+        # Bind mounts share filesystem capacity. Keep distinct subvolumes only when
+        # they have a different device (e.g. separately mounted datasets).
+        identity = (fields[2], device)
+        if identity in seen:
+            continue
+        mount = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), fields[4])
+        try:
+            stat = os.statvfs(mount)
+        except OSError:
+            continue
+        if stat.f_blocks:
+            seen.add(identity)
+            rows.append({
+                "name": mount, "device": device, "kind": kind,
+                "total": stat.f_blocks * stat.f_frsize,
+                "used": (stat.f_blocks - stat.f_bfree) * stat.f_frsize,
+                "available": stat.f_bavail * stat.f_frsize,
+            })
+    return sorted(rows, key=lambda row: row["name"])
+
+
+def number(value):
+    try:
+        result = float(value)
+        return result if math.isfinite(result) else None
+    except (ValueError, TypeError):
+        return None
+
+
+def numeric(path, divisor=1):
+    value = read(path)
+    return int(value) / divisor if value.lstrip("-").isdigit() else None
+
+
+def cpu_sensor_rank(name):
+    """Prefer measured package temperature, then control or core sensors."""
+    name = name.lower().replace("_", "-")
+    driver, _, label = name.partition(" · ")
+    if driver in {"coretemp", "k10temp", "zenpower"}:
+        if label == "tdie" or label.startswith("package id "):
+            return 3
+        return 2 if label == "tctl" else 1
+    if driver in {"x86-pkg-temp", "cpu-package", "cpu-die"}:
+        return 3
+    if driver == "cpu" or driver.startswith("cpu-"):
+        return 1
+    if driver.startswith(("cpullc-", "cpuillc-")):
+        return 0
+    return None
+
+
+def temperature_group(sensor):
+    name = sensor["name"]
+    cpu_rank = cpu_sensor_rank(name)
+    if cpu_rank is not None:
+        return "CPU", cpu_rank
+
+    normalized = name.lower().replace("_", "-")
+    driver, _, label = normalized.partition(" · ")
+    if driver == "nvme" or driver.startswith("nvme") and driver[4:].isdigit():
+        return sensor.get("device", "NVMe"), 1 if label == "composite" else 0
+    if driver.startswith(("gpuss-", "gpu-", "adreno-")) or driver in {"gpu", "amdgpu"}:
+        return "GPU", 0
+    if re.match(r"^pm(?:cx|h)\d+", driver):
+        return "Power management", 0
+
+    # Numbered probes within a Linux thermal-zone family describe one block.
+    family = re.sub(r"(?:-\d+)*-thermal$", "", driver)
+    names = {
+        "aoss": "AOSS", "camera": "Camera", "ddr": "Memory (DDR)",
+        "nsphmx": "NSP HMX", "nsphvx": "NSP HVX", "qmx": "QMX",
+        "video": "Video", "ath12k-hwmon": "Wi-Fi",
+        "qcom-battmgr-bat": "Battery", "wsa884x": "Audio amplifier",
+    }
+    if family in names:
+        return names[family], 0
+    if family != driver:
+        return family, 0
+    return name, 0
+
+
+def display_temperatures(sensors):
+    display = {}
+    alerts = {}
+    for sensor in sensors:
+        group, rank = temperature_group(sensor)
+        reading = {**sensor, "name": group}
+        value, limit = sensor["value"], sensor["limit"]
+        choice = (rank, value)
+        if group not in display or choice > display[group][0]:
+            display[group] = (choice, reading)
+        if limit is not None and limit > 0 and value >= limit:
+            excess = value - limit
+            if group not in alerts or excess > alerts[group][0]:
+                alerts[group] = (excess, reading)
+
+    summaries = sorted(display.values(), key=lambda item: (-item[1]["value"], item[1]["name"]))
+    warnings = sorted(alerts.values(), key=lambda item: (-item[0], item[1]["name"]))
+    return [reading for _, reading in summaries], [reading for _, reading in warnings]
+
+
+def hardware():
+    temperatures, power = [], []
+    sampled_zones = set()
+    for zone in sorted(SYS.glob("class/thermal/thermal_zone*")):
+        value = numeric(zone / "temp", 1000)
+        limits = [
+            numeric(trip.with_name(trip.name.replace("_type", "_temp")), 1000)
+            for trip in zone.glob("trip_point_*_type") if read(trip) in {"hot", "critical"}
+        ]
+        if value is not None:
+            sampled_zones.add(zone.resolve())
+            temperatures.append({"name": read(zone / "type") or zone.name,
+                                 "value": value, "limit": min((v for v in limits if v and v > 0), default=None)})
+    for chip in sorted(SYS.glob("class/hwmon/hwmon*")):
+        chip_path = chip.resolve()
+        chip_name = read(chip / "name") or chip.name
+        nvme_device = next((part for part in reversed(chip_path.parts) if re.fullmatch(r"nvme\d+", part)), "")
+        for prefix, results, divisor in (("temp", temperatures, 1000), ("power", power, 1000000)):
+            # The thermal subsystem can mirror the same sensor through hwmon.
+            if prefix == "temp" and chip_path.parent in sampled_zones:
+                continue
+            for sensor in sorted(chip.glob(f"{prefix}*_input")):
+                value = numeric(sensor, divisor)
+                if value is None:
+                    continue
+                channel = sensor.stem.split("_")[0]
+                label = read(chip / f"{channel}_label") or channel
+                results.append({
+                    "name": chip_name + " · " + label,
+                    "value": value, "limit": numeric(chip / f"{channel}_crit", divisor),
+                    **({"device": "NVMe " + nvme_device} if nvme_device else {}),
+                })
+    return temperatures, power
+
+
+def fan_speeds():
+    fans = []
+    for chip in sorted(SYS.glob("class/hwmon/hwmon*")):
+        for sensor in sorted(chip.glob("fan*_input")):
+            channel = sensor.name.removesuffix("_input")
+            label = read(chip / (channel + "_label")) or channel
+            fans.append({"name": (read(chip / "name") or chip.name) + " · " + label,
+                         "value": numeric(sensor)})
+    return fans
+
+
+def first_known(*values):
+    return next((value for value in values if value is not None), None)
+
+
+def pci_address(value):
+    match = re.fullmatch(r"(?:0*)([0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7])", value.lower())
+    return match[1] if match else ""
+
+
+def gpu_record(name, address, driver, **readings):
+    values = dict.fromkeys(("busy", "memoryBusy", "clock", "maxClock", "memoryClock", "memory",
+                            "total", "temp", "hotspot", "memoryTemp", "watts", "powerLimit", "fanRpm",
+                            "fanPercent", "linkWidth"))
+    values.update(readings)
+    return {"name": name, "id": address, "address": pci_address(address), "driver": driver, **values}
+
+
+def clock_state(path):
+    match = re.search(r"^\d+:\s*(\d+)\s*Mhz\s*\*", read(path), re.M | re.I)
+    return float(match[1]) if match else None
+
+
+def linux_gpu(node, device, adreno_temperatures):
+    address = device.name
+    driver = (device / "driver").resolve().name if (device / "driver").exists() else ""
+    if driver == "msm_dpu":
+        return None
+
+    devfreq = next(iter(sorted(device.glob("devfreq/*"))), None)
+    clock = numeric(devfreq / "cur_freq", 1000000) if devfreq else None
+    max_clock = numeric(devfreq / "max_freq", 1000000) if devfreq else None
+    busy = numeric(device / "gpu_busy_percent")
+    if busy is None and devfreq:
+        match = re.fullmatch(r"(\d+)%?", read(devfreq / "gpu_load"))
+        if match:
+            busy = float(match[1])
+
+    gt_paths = sorted(device.glob("tile*/gt*/freq0"))
+    gt_clocks = [value for gt in gt_paths if (value := numeric(gt / "act_freq")) is not None]
+    gt_max = [value for gt in gt_paths if (value := numeric(gt / "max_freq")) is not None]
+    if node:
+        clock = first_known(clock, numeric(node / "gt_act_freq_mhz"), numeric(node / "gt_cur_freq_mhz"))
+        max_clock = first_known(max_clock, numeric(node / "gt_max_freq_mhz"))
+
+    vendor = {"0x10de": "NVIDIA", "0x1002": "AMD", "0x8086": "Intel"}.get(read(device / "vendor"), "")
+    model = read(device / "product_name") or read(device / "label")
+    chips = sorted(device.glob("hwmon/hwmon*"))
+
+    def telemetry(name, divisor=1):
+        return first_known(*(numeric(chip / name, divisor) for chip in chips))
+
+    temps = {}
+    for chip in chips:
+        for sensor in sorted(chip.glob("temp*_input")):
+            channel = sensor.name.removesuffix("_input")
+            label = read(chip / (channel + "_label")).lower() or channel
+            value = numeric(sensor, 1000)
+            if value is not None:
+                temps[label] = value
+
+    if driver == "adreno" or address.endswith(".gpu"):
+        compatible = read(device / "of_node/compatible").split("\0")
+        model = next((item.removeprefix("qcom,") for item in compatible if item.startswith("qcom,adreno")), "")
+        vendor = "Qualcomm"
+
+    identity = ((read(device / "vendor").removeprefix("0x") + ":")
+                + read(device / "device").removeprefix("0x")) if pci_address(address) else ""
+    return gpu_record(model or (vendor + " GPU" if vendor else driver or address), address, driver,
+                      busy=busy, memoryBusy=numeric(device / "mem_busy_percent"),
+                      clock=first_known(clock, max(gt_clocks, default=None), telemetry("freq1_input", 1000000),
+                                        clock_state(device / "pp_dpm_sclk")),
+                      maxClock=first_known(max_clock, max(gt_max, default=None)),
+                      memoryClock=first_known(telemetry("freq2_input", 1000000), clock_state(device / "pp_dpm_mclk")),
+                      memory=numeric(device / "mem_info_vram_used"), total=numeric(device / "mem_info_vram_total"),
+                      temp=first_known(temps.get("edge"), temps.get("gpu"), temps.get("temp1"),
+                                       max(adreno_temperatures, default=None) if vendor == "Qualcomm" else None),
+                      hotspot=temps.get("junction"), memoryTemp=temps.get("mem"),
+                      watts=first_known(telemetry("power1_average", 1000000), telemetry("power1_input", 1000000)),
+                      powerLimit=telemetry("power1_cap", 1000000), fanRpm=telemetry("fan1_input"),
+                      linkSpeed=read(device / "current_link_speed"),
+                      linkWidth=numeric(device / "current_link_width"), pciId=identity,
+                      governor=read(devfreq / "governor") if devfreq else "")
+
+
+def graphics_devices(temperatures, include_nvidia):
+    devices = {}
+    adreno = [sensor["value"] for sensor in temperatures
+              if sensor["name"].lower().startswith(("gpu-", "gpuss-", "adreno-"))]
+
+    def add(device, node=None):
+        if not device.exists():
+            return
+        device = device.resolve()
+        if device.name not in devices:
+            gpu = linux_gpu(node, device, adreno)
+            if gpu:
+                devices[device.name] = gpu
+
+    for node in sorted(SYS.glob("class/drm/*")):
+        if re.fullmatch(r"(?:card|renderD)\d+", node.name):
+            add(node / "device", node)
+    for node in sorted(SYS.glob("subsystem/pci/devices/*")) or sorted(SYS.glob("bus/pci/devices/*")):
+        if read(node / "class").startswith("0x03"):
+            add(node)
+    for devfreq in sorted(SYS.glob("class/devfreq/*.gpu")):
+        add(devfreq / "device")
+
+    if include_nvidia:
+        for gpu in nvidia_gpus():
+            address = gpu["address"] or gpu["id"]
+            devices[address] = {**gpu, **devices.get(address, {}),
+                                **{key: value for key, value in gpu.items() if value is not None}}
+    return list(devices.values())
+
+
+def bus_json(*arguments):
+    try:
+        reply = subprocess.check_output(
+            ["busctl", "--system", "--json=short", *arguments],
+            text=True, stderr=subprocess.DEVNULL, timeout=0.65,
+        )
+        return json.loads(reply).get("data")
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def battery_supplies():
+    return [supply for supply in sorted(SYS.glob("class/power_supply/*"))
+            if read(supply / "type") == "Battery" and read(supply / "scope") != "Device"
+            and read(supply / "present") != "0"]
+
+
+def battery_sysfs():
+    rows = []
+    for supply in battery_supplies():
+        charge = numeric(supply / "energy_now", 1000000)
+        full = numeric(supply / "energy_full", 1000000)
+        design = numeric(supply / "energy_full_design", 1000000)
+        voltage = numeric(supply / "voltage_now", 1000000)
+        watts = numeric(supply / "power_now", 1000000)
+        current = numeric(supply / "current_now", 1000000)
+        if watts is None and current is not None and voltage is not None:
+            watts = current * voltage
+        watts = abs(watts) if watts is not None else None
+        percent = numeric(supply / "capacity")
+        if percent is None and charge is not None and full and full > 0:
+            percent = min(100, 100 * charge / full)
+        state = read(supply / "status")
+        discharging = state == "Discharging"
+        remaining = charge if discharging else full - charge if state == "Charging" and charge is not None and full else None
+        rows.append({
+            "name": read(supply / "model_name") or supply.name, "state": state,
+            "percentage": percent, "watts": watts, "energy": charge, "full": full,
+            "design": design, "voltage": voltage, "cycles": numeric(supply / "cycle_count"),
+            "start": numeric(supply / "charge_control_start_threshold"),
+            "end": numeric(supply / "charge_control_end_threshold"),
+            "temperature": numeric(supply / "temp", 10), "onBattery": discharging,
+            "seconds": max(0, remaining / watts * 3600) if remaining is not None and watts and watts > 0.1 else None,
+        })
+    return max(rows, key=lambda row: row["full"] or 0, default={})
+
+
+def battery_snapshot(hours):
+    service, path, iface = "org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.UPower.Device"
+    battery = battery_sysfs()
+    devices = bus_json("call", service, path, service, "EnumerateDevices") or [[]]
+    device = ""
+    best = {}
+    for candidate in devices[0]:
+        if "/battery_" not in candidate:
+            continue
+        result = bus_json("call", service, candidate, "org.freedesktop.DBus.Properties", "GetAll", "s", iface) or [{}]
+        props = {key: value["data"] for key, value in result[0].items()}
+        if props.get("PowerSupply") and props.get("IsPresent") and (
+                not best or (props.get("EnergyFull") or 0) > (best.get("EnergyFull") or 0)):
+            device, best = candidate, props
+    if best:
+        state = best.get("State")
+        on_battery = bus_json("get-property", service, path, service, "OnBattery")
+        battery.update({
+            "name": best.get("Model") or battery.get("name") or "Battery",
+            "state": {1: "Charging", 2: "Discharging", 3: "Empty", 4: "Fully charged",
+                      5: "Pending charge", 6: "Pending discharge"}.get(state) or battery.get("state"),
+            "percentage": best.get("Percentage", battery.get("percentage")),
+            "onBattery": on_battery if isinstance(on_battery, bool) else state == 2,
+        })
+        for key, prop in {"watts": "EnergyRate", "energy": "Energy", "full": "EnergyFull",
+                          "design": "EnergyFullDesign", "voltage": "Voltage", "cycles": "ChargeCycles",
+                          "start": "ChargeStartThreshold", "end": "ChargeEndThreshold",
+                          "temperature": "Temperature"}.items():
+            value = best.get(prop)
+            if isinstance(value, (float, int)) and value >= 0 and (key not in {"full", "design", "temperature"} or value > 0):
+                if key not in {"start", "end"} or value <= 100:
+                    battery[key] = value
+        seconds = best.get("TimeToEmpty") if state == 2 else best.get("TimeToFull") if state == 1 else None
+        battery["seconds"] = seconds if seconds and 0 < seconds <= 7 * 86400 else None
+
+    profile = ""
+    for provider, object_path in (("org.freedesktop.UPower.PowerProfiles", path + "/PowerProfiles"),
+                                  ("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles")):
+        profile = bus_json("get-property", provider, object_path, provider, "ActiveProfile")
+        if isinstance(profile, str) and profile:
+            break
+    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    if shutil.which("omarchy-powerprofiles-set"):
+        state = Path(os.environ.get("OMARCHY_POWERPROFILES_STATE_DIR") or state / "omarchy/powerprofiles")
+    else:
+        state /= "com.github.jc372.power"
+
+    def history(metric):
+        if not device:
+            return []
+        result = bus_json("call", service, device, iface, "GetHistory", "suu", metric, str(hours * 3600), "60")
+        return sorted((row[:2] for row in (result[0] if result else []) if row[2] != 0),
+                      key=lambda row: row[0])
+
+    # A battery whose firmware stopped answering times out, or keeps returning a frozen reading:
+    # under half a watt while discharging is not something a running laptop draws.
+    problem = ""
+    if any("/power_supply/" in path for path in TIMED_OUT):
+        problem = "timeout"
+    elif battery.get("state") == "Discharging" and battery.get("watts") is not None and battery["watts"] < 0.5:
+        problem = "implausible"
+    battery["problem"] = problem
+
+    return {"battery": battery, "profile": profile, "savedAc": read(state / "ac"),
+            "savedBattery": read(state / "battery"), "charge": history("charge"), "rate": history("rate")}
+
+
+def nvidia_gpus():
+    if not shutil.which("nvidia-smi"):
+        return []
+    base = {"name": "name", "address": "pci.bus_id", "busy": "utilization.gpu",
+            "clock": "clocks.gr", "memory": "memory.used", "total": "memory.total",
+            "temp": "temperature.gpu", "watts": "power.draw"}
+    extras = {"driverVersion": "driver_version", "memoryBusy": "utilization.memory",
+              "maxClock": "clocks.max.graphics", "memoryClock": "clocks.mem",
+              "fanPercent": "fan.speed", "powerLimit": "power.limit", "performance": "pstate",
+              "linkGeneration": "pcie.link.gen.current", "linkWidth": "pcie.link.width.current"}
+
+    for fields in ({**base, **extras}, base):
+        try:
+            output = subprocess.check_output(
+                ["nvidia-smi", "--query-gpu=" + ",".join(fields.values()), "--format=csv,noheader,nounits"],
+                text=True, stderr=subprocess.DEVNULL, timeout=1.5,
+            )
+            break
+        except subprocess.CalledProcessError:
+            continue
+        except (OSError, subprocess.TimeoutExpired):
+            return []
+    else:
+        return []
+
+    rows = []
+    for line in csv.reader(output.splitlines(), skipinitialspace=True):
+        if len(line) != len(fields):
+            continue
+        row = dict(zip(fields, (part.strip() for part in line)))
+        name = row.pop("name")
+        address = pci_address(row.pop("address")) or f"nvidia:{len(rows)}"
+        values = {}
+        for key, part in row.items():
+            if key in {"driverVersion", "performance"}:
+                if part and not part.startswith("["):
+                    values[key] = part
+            else:
+                value = number(part)
+                if value is not None:
+                    values[key] = value * 1048576 if key in {"memory", "total"} else value
+        rows.append(gpu_record(name, address, "nvidia", **values))
+    return rows
+
+
+def sample(details, quick, graphics):
+    cpu = {}
+    for line in read(PROC / "stat").splitlines():
+        key, *values = line.split()
+        if key.startswith("cpu"):
+            counters = list(map(int, values[:8]))
+            cpu[key] = [sum(counters), sum(counters[3:5])]
+    cores = {}
+    for core in sorted((key for key in cpu if key != "cpu"), key=lambda key: int(key[3:])):
+        freq = read(SYS / f"devices/system/cpu/{core}/cpufreq/scaling_cur_freq")
+        cores[core] = int(freq) / 1000 if freq.isdigit() else None
+    mem = {}
+    for line in read(PROC / "meminfo").splitlines():
+        key, value = line.split(":", 1)
+        mem[key] = int(value.split()[0]) * 1024
+    net = {}
+    for line in read(PROC / "net/dev").splitlines()[2:]:
+        name, counters = line.rsplit(":", 1)
+        values = counters.split()
+        if name.strip() != "lo":
+            net[name.strip()] = [int(values[0]), int(values[8])]
+    disks = {}
+    physical_disks = []
+    for line in read(PROC / "diskstats").splitlines():
+        values = line.split()
+        name = values[2]
+        if not name.startswith(("loop", "ram")) and not (SYS / "class/block" / name / "partition").exists():
+            disks[name] = [int(values[5]) * 512, int(values[9]) * 512, int(values[12])]
+            if (SYS / "class/block" / name / "device").exists():
+                physical_disks.append(name)
+    disk_info = {}
+    network_info = {}
+    if details:
+        for name in disks:
+            device = SYS / "class/block" / name
+            sectors = numeric(device / "size")
+            disk_info[name] = {
+                "model": read(device / "device/model") or read(device / "dm/name"),
+                "capacity": sectors * 512 if sectors is not None else None,
+            }
+        for name in net:
+            device = SYS / "class/net" / name
+            network_info[name] = {
+                "state": read(device / "operstate"), "speed": numeric(device / "speed"),
+            }
+    pressure = {}
+    for resource in ("cpu", "memory", "io"):
+        match = re.search(r"^some avg10=([\d.]+)", read(PROC / "pressure" / resource), re.M)
+        pressure[resource] = float(match[1]) if match else None
+    raw_temperatures, power = hardware()
+    temperatures, temperature_alerts = display_temperatures(raw_temperatures)
+    gpus = graphics_devices(raw_temperatures, graphics)
+    model = re.search(r"^(?:model name|Hardware)\s*:\s*(.+)$", read(PROC / "cpuinfo"), re.M)
+    profile = read(SYS / "firmware/acpi/platform_profile")
+    return {
+        "profile": profile, "laptopBattery": bool(battery_supplies()),
+        "time": time.monotonic(), "ticksPerSecond": os.sysconf("SC_CLK_TCK"),
+        "cpu": cpu, "cores": cores, "mem": mem, "net": net, "disks": disks,
+        "physicalDisks": physical_disks, "diskInfo": disk_info, "networkInfo": network_info,
+        "load": read(PROC / "loadavg").split()[:3],
+        "uptime": float(read(PROC / "uptime").split()[0]),
+        "kernel": os.uname().release, "arch": os.uname().machine,
+        "model": model[1] if model else read(SYS / "devices/virtual/dmi/id/product_name"),
+        "pressure": pressure, "processes": [] if quick else processes(),
+        "mounts": storage() if details else [], "temperatures": temperatures, "temperatureAlerts": temperature_alerts,
+        "gpus": gpus, "power": power,
+    }
+
+
+if __name__ == "__main__":
+    import sys
+
+    if "--battery" in sys.argv:
+        result = battery_snapshot(int(sys.argv[sys.argv.index("--battery") + 1]))
+    elif "--fans" in sys.argv:
+        result = fan_speeds()
+    else:
+        result = sample("--details" in sys.argv, "--quick" in sys.argv, "--graphics" in sys.argv)
+    print(json.dumps(result, separators=(",", ":")))

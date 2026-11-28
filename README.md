@@ -104,12 +104,14 @@ It shows a checklist of the widgets, with what each one does and whether it's in
       [-] 4. Omarchy Update  not available: needs omarchy-update-available
 
 ↑/↓ (or j/k) move, space or the number toggles, `a` ticks all, `n` none, enter installs, q quits. On a first
-install everything this machine can run is ticked; after that, what you already have is. Installed widgets you
+install everything this machine can run is ticked, except new widgets marked "off by default" (System Monitor);
+after that, what you already have is. Installed widgets you
 untick are left as they are. A widget whose requirement is missing can't be ticked: Omarchy Update needs Omarchy,
 and Tailscale needs `tailscale`.
 
-Without asking: `scripts/install.sh --all`, or name or number them (`scripts/install.sh power 3`).
-`scripts/install.sh --list` prints the numbered list. Run from a script or pipe, it installs everything, as `--all`.
+Without asking: `scripts/install.sh --all` (everything, including the off-by-default ones), or name or number them
+(`scripts/install.sh power 3`). `scripts/install.sh --list` prints the numbered list. Run from a script or pipe, it
+installs the first-install defaults plus anything already installed.
 
 The installer installs for your user, enables the widgets in the **system tray**, and reloads Plasma once. In the
 tray they behave like Plasma's own entries: right-click the tray arrow → **Configure System Tray → Entries** to set

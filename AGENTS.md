@@ -45,6 +45,9 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 - Plasmoid ids are `com.github.jc372.<name>`. The folder is `plasmoids/<name>`.
 - A widget that only makes sense with some tool sets `"X-JC372-Requires": "<command>"` in its metadata;
   `install.sh` skips it where that command is missing (Omarchy Update needs Omarchy).
+- A new or niche widget sets `"X-JC372-DefaultOff": "true"`: the checklist leaves it unchecked on a first
+  install and a non-interactive run skips it, unless it's already installed, named, or `--all` is passed.
+  New widgets start off by default until jc turns them on.
 - `vendor/kde-bin/mise` is load-bearing on machines without Omarchy: it installs mise, normalises
   `MISE_MINIMUM_RELEASE_AGE`, stays off the real mise's PATH, and passes shim names through. Replay the sign-in's
   install-then-login sequence in a fresh `HOME` after changing it.

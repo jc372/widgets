@@ -5,7 +5,8 @@
 # disabled stays disabled.
 #
 #   scripts/install.sh               pick the widgets from a checklist (in a terminal), then install
-#   scripts/install.sh --all         every widget this machine can run, without asking
+#   scripts/install.sh --all         every widget this machine can run, without asking, including
+#                                    the ones that are off by default
 #   scripts/install.sh agents 3      only the named or numbered widget(s), without asking
 #   scripts/install.sh --list        list the widgets, numbered, with what each one does
 #   scripts/install.sh --panel       put them directly on the first panel instead of the tray
@@ -13,7 +14,9 @@
 #   scripts/install.sh --link        symlink instead of copying, for development: repo edits go live
 #                                    after a plasmashell restart
 #
-# Without a terminal (piped, or run by another script) it installs every widget, as --all does.
+# Without a terminal (piped, or run by another script) it installs the default set: every widget
+# this machine can run, except the ones marked off by default ("X-JC372-DefaultOff": "true") that
+# aren't installed yet. Name them, or pass --all, to get those too.
 # Needs only Plasma 6 (kpackagetool6, plasmashell) and jq. Everything goes in
 # ~/.local/share/plasma/plasmoids, so it also works on read-only systems such as Bazzite.
 set -euo pipefail
@@ -42,13 +45,14 @@ dest="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids"
 # What's on offer: every folder in plasmoids/, numbered in that order. A widget that needs
 # something this machine doesn't have (Omarchy Update needs Omarchy) can't be picked.
 mapfile -t all_names < <(ls plasmoids)
-title=() desc=() status=() ok=() installed=()
+title=() desc=() status=() ok=() installed=() default_off=()
 for name in "${all_names[@]}"; do
   m=plasmoids/$name/metadata.json
   id=$(jq -r .KPlugin.Id "$m") version=$(jq -r .KPlugin.Version "$m")
   title+=("$(jq -r .KPlugin.Name "$m")")
   desc+=("$(jq -r '.KPlugin.Description // ""' "$m")")
   requires=$(jq -r '."X-JC372-Requires" // empty' "$m")
+  [[ $(jq -r '."X-JC372-DefaultOff" // "false"' "$m") == true ]] && default_off+=(1) || default_off+=(0)
   have=$(jq -r '.KPlugin.Version // empty' "$dest/$id/metadata.json" 2>/dev/null || true)
   if [[ -n $requires ]] && ! command -v "$requires" >/dev/null; then
     ok+=(0) installed+=(0); status+=("not available: needs $requires")
@@ -57,6 +61,7 @@ for name in "${all_names[@]}"; do
     [[ $have == "$version" ]] && status+=("installed $have") || status+=("installed $have → $version")
   else
     ok+=(1) installed+=(0); status+=("new · $version")
+    ((default_off[${#installed[@]} - 1])) && status[-1]+=" · off by default"  || true
   fi
 done
 
@@ -68,13 +73,14 @@ if $list_only; then
 fi
 
 # A checklist in the terminal: ↑/↓ (or j/k) move, space or a number toggles, a/n all or none,
-# enter installs, q quits. Pre-checked: what's already installed, or everything on a first install.
+# enter installs, q quits. Pre-checked: what's already installed, or on a first install everything
+# except the widgets that are off by default.
 pick() {
   local n=${#all_names[@]} cur=0 drawn=0 key i any=0 cols line l
   for i in "${!installed[@]}"; do ((installed[i])) && any=1; done
   checked=()
   for i in "${!all_names[@]}"; do
-    if ((ok[i] && (installed[i] || !any))); then checked+=(1); else checked+=(0); fi
+    if ((ok[i] && (installed[i] || (!any && !default_off[i])))); then checked+=(1); else checked+=(0); fi
   done
   exec 3>/dev/tty
   cols=$(tput cols 2>/dev/null || echo 80); ((cols > 100)) && cols=100
@@ -119,10 +125,14 @@ if ((${#args[@]})); then
   for a in "${args[@]}"; do   # a name, or its number from the list
     if [[ $a =~ ^[0-9]+$ ]] && ((a >= 1 && a <= ${#all_names[@]})); then names+=("${all_names[a - 1]}"); else names+=("$a"); fi
   done
-elif ! $all && [[ -t 0 && -t 1 ]]; then
+elif $all; then
+  names=("${all_names[@]}")
+elif [[ -t 0 && -t 1 ]]; then
   pick
 else
-  names=("${all_names[@]}")
+  for i in "${!all_names[@]}"; do
+    ((installed[i] || !default_off[i])) && names+=("${all_names[i]}") || true
+  done
 fi
 
 mkdir -p "$dest"

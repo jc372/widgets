@@ -78,6 +78,30 @@ As of: 2026-11-27
   and left Plasma stopped (it happened here once; restored with `reset-failed` + `start`). Now there's one restart
   per run, with `reset-failed` first. Three runs back to back left Plasma running.
 
+- **System Monitor 1.2.1** adds a tray launcher and hover preview with CPU, RAM, GPU and the hottest sensor.
+  Overview shows six clickable history cards with links to the CPU, process, hardware, storage and disk map views.
+  Process CPU and memory heatmaps size tiles by measured usage and color them by relative intensity. The disk
+  map measures allocated space and opens child directories.
+  The dashboard reads Linux counters and hardware telemetry as a normal user. CPU temperatures use one
+  package or die reading where available, with a hottest-core fallback. Numbered thermal probes are grouped
+  by component and alerts still use individual thresholds. The Hardware list sorts by name and colors each
+  reading by its margin to the reported limit. The Zenbook reports 14 component readings. Fan speeds appear
+  on Overview and Hardware, with unreadable fan inputs behind a collapsed disclosure. Fan reads run separately
+  to keep controller timeouts from blocking the live dashboard. A sensor at its
+  exposed hardware limit changes the tray status and shows a dashboard warning. Full sampling only runs
+  when the dashboard is visible and live. A smaller sample runs every 30 seconds for the tray.
+  Verified the sampler on the Zenbook, rendered the dashboard pages offscreen, and verified the applet
+  handled a tray expansion, opened the dashboard and received data in an isolated Plasma session. The Adreno
+  exposes current and maximum clock and GPU temperature. Utilization is unavailable on this driver.
+  The Graphics tab shows independent charts and available telemetry for each adapter. AMD sysfs, Intel Xe,
+  and NVIDIA nvidia-smi parsing are fixture-tested. Physical x86 adapters remain unverified.
+  Laptops get a Power tab and Overview battery reading with UPower battery history and a Linux sysfs fallback.
+  The standalone window follows the live Qt system palette, including light/dark mode and the accent.
+  Every sampler call runs under `timeout` (12 s), so a sysfs read that hangs on stuck firmware can't leave a
+  request pending and freeze the widget. The Power data reports a battery problem when a power-supply read
+  times out or the battery claims under 0.5 W while discharging (the Zenbook's `qcom_battmgr` froze at 0.037 W on
+  2026-11-28); the dashboard shows it in the warning line. Off by default in the installer.
+
 ## Tested on
 
 | Machine | Distro | Arch | Plasma | Omarchy | Agents | Power | Tailscale | Update |

@@ -38,7 +38,7 @@ KCM.SimpleKCM {
         }
         Choice {
             Kirigami.FormData.label: i18n("CPU cores:")
-            choices: [["graphs", i18n("A graph per core")], ["bars", i18n("Bars side by side")]]
+            choices: [["bars", i18n("Bars side by side")], ["graphs", i18n("A graph per core")]]
             current: page.cfg_coreView
             onChosen: key => page.cfg_coreView = key
         }

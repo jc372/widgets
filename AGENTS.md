@@ -61,7 +61,8 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
   the popup header (`inTray`).
 - **Two icon paths:** every icon change needs both the Nerd Font glyph (Omarchy machines) and the fallback
   (`Kirigami.Icon`, used where the font is missing, e.g. Bazzite). Test the fallback by forcing `hasNerdFont`
-  false and saving the item with `grabToImage` from `plasmawindowed`.
+  false and saving the item with `grabToImage` from `plasmawindowed`. An icon drawn in QML (System Monitor's `MeterIcon`)
+  uses no font, so it has one path; render it offscreen at 22/32/48 px on a dark and a light panel instead.
 - `check.sh` greps the journal by id and repo path; a `--link` install logs its repo path, not its id.
 
 ## Where things are
@@ -101,7 +102,7 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 | Widget config `autoSwitch` (power) | true | off if Plasma's Energy Saving settings should set profiles on plug/unplug |
 | Widget config `historyHours`, `graph` (power) | 1, `rate` | graph window and kind; set from the popup |
 | Widget config `startPage` (monitor) | `overview` | the tab the dashboard opens on (any page key but `diskmap`) |
-| Widget config `processView`, `coreView`, `sensorView` (monitor) | `heatmap`, `graphs`, `bars` | default views; also set from the dashboard's View menu |
+| Widget config `processView`, `coreView`, `sensorView` (monitor) | `heatmap`, `bars`, `bars` | default views; also set from the dashboard's View menu |
 | Widget config `refreshMs` (monitor) | 2000 | sampling interval while the dashboard is open |
 | `XDG_DATA_HOME` | `~/.local/share` | where `install.sh` installs widgets |
 | `AGENTS_MODE` | auto | set to `kde` to force the bundled scripts on an Omarchy machine |

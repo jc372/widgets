@@ -83,7 +83,7 @@ ApplicationWindow {
     // View options, saved in the widget's configuration by main.qml.
     property string startPage: "overview"
     property string processView: "heatmap"
-    property string coreView: "graphs"
+    property string coreView: "bars"
     property string sensorView: "bars"
     signal optionChanged(string name, var value)
     function setOption(name, value) {
@@ -941,7 +941,7 @@ ApplicationWindow {
                     Menu {
                         title: qsTr("CPU cores")
                         Repeater {
-                            model: [{key: "graphs", title: qsTr("Graphs")}, {key: "bars", title: qsTr("Bars")}]
+                            model: [{key: "bars", title: qsTr("Bars")}, {key: "graphs", title: qsTr("Graphs")}]
                             MenuItem {
                                 required property var modelData
                                 text: modelData.title
@@ -1453,7 +1453,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Heading { Layout.fillWidth: true; text: qsTr("CPU") }
                         ViewSwitch {
-                            options: [{key: "graphs", title: qsTr("Graphs")}, {key: "bars", title: qsTr("Bars")}]
+                            options: [{key: "bars", title: qsTr("Bars")}, {key: "graphs", title: qsTr("Graphs")}]
                             current: monitor.coreView
                             onPicked: key => monitor.setOption("coreView", key)
                         }

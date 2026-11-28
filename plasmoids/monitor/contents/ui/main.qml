@@ -12,7 +12,6 @@ PlasmoidItem {
     id: root
 
     readonly property string monitorIcon: "utilities-system-monitor"
-    readonly property bool hasNerdFont: Qt.fontFamilies().indexOf("JetBrainsMono Nerd Font") >= 0
     function shellQuote(value) {
         return "'" + String(value).replace(/'/g, "'\\''") + "'"
     }
@@ -279,36 +278,18 @@ PlasmoidItem {
         }
         onClicked: root.expanded = !root.expanded
 
-        Item {
+        MeterIcon {
             anchors.fill: parent
-            Text {
-                anchors.centerIn: parent
-                visible: root.hasNerdFont
-                text: "\u{F0435}"
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: Math.round(Math.min(parent.width, parent.height, 32) * 0.75)
-                color: Kirigami.Theme.textColor
-            }
-
-            Kirigami.Icon {
-                anchors.centerIn: parent
-                width: Math.min(parent.width, parent.height, Kirigami.Units.iconSizes.medium)
-                height: width
-                visible: !root.hasNerdFont
-                source: root.monitorIcon
-                active: launcher.containsMouse
-            }
-
-            Rectangle {
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: 2
-                width: 7
-                height: width
-                radius: width / 2
-                color: Kirigami.Theme.negativeTextColor
-                visible: root.hotSensors.length > 0
-            }
+            readonly property var mem: root.preview ? root.preview.mem : null
+            readonly property var hottest: root.preview ? root.preview.temperatures[0] : null
+            cpu: root.previewCpu < 0 ? -1 : root.previewCpu / 100
+            memory: mem && mem.MemTotal ? 1 - mem.MemAvailable / mem.MemTotal : -1
+            // The hottest sensor against its limit (or 100 °C where it reports none).
+            heat: hottest ? hottest.value / (hottest.limit > 0 ? hottest.limit : 100) : -1
+            hot: root.hotSensors.length > 0
+            ink: Kirigami.Theme.textColor
+            alert: Kirigami.Theme.negativeTextColor
+            opacity: launcher.containsMouse ? 1 : 0.92
         }
     }
 }

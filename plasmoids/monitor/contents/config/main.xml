@@ -8,8 +8,8 @@
     <entry name="startPage" type="String"><default>overview</default></entry>
     <!-- heatmap or list -->
     <entry name="processView" type="String"><default>heatmap</default></entry>
-    <!-- graphs (a chart per core) or bars (all cores side by side) -->
-    <entry name="coreView" type="String"><default>graphs</default></entry>
+    <!-- bars (all cores side by side) or graphs (a chart per core) -->
+    <entry name="coreView" type="String"><default>bars</default></entry>
     <!-- bars or list -->
     <entry name="sensorView" type="String"><default>bars</default></entry>
     <!-- Sampling interval while the dashboard is open, in ms: 1000, 2000 or 5000. -->

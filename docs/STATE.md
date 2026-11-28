@@ -128,6 +128,12 @@ As of: 2026-11-27
   value is "performance"). The CPU page shows a legend, groups the core graphs (performance first, violet;
   efficiency, green) and marks bars P/E in those colours. Zenbook: 12 P (capacity 1024, 4.45 GHz) + 6 E (619,
   3.61 GHz). Intel hybrid path not tested on hardware.
+- **System Monitor 1.5.0**: the panel icon is a drawn live meter (`ui/MeterIcon.qml`): bars for CPU, memory and the
+  hottest sensor against its limit, a rising staircase before the first reading, the third bar in the theme's
+  negative colour at a temperature limit. Drawn, so it doesn't depend on the Nerd Font (no glyph/fallback pair);
+  it only redraws when a sample arrives (every 30 s with the dashboard closed). `Plasmoid.icon` stays
+  `utilities-system-monitor` for the tray's settings list. Rendered offscreen at 22/32/48 px on dark and light.
+  CPU cores default to bars.
 
 ## Tested on
 

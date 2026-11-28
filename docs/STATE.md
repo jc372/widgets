@@ -36,6 +36,13 @@ As of: 2026-11-27
   hidden: `mise where` says not installed without prompting, no terminal gives a message, and answering n skips.
   **Not tested: answering y** (the mise download and the CLI install after it).
 
+- **Power profiles without powerprofilesctl** (power 1.1.2): read and set over D-Bus
+  (`org.freedesktop.UPower.PowerProfiles`, else `net.hadess.PowerProfiles`), which power-profiles-daemon and
+  tuned-ppd (Bazzite) both provide. Tested here with `powerprofilesctl` and Omarchy hidden. Ethan's report:
+  the buttons were missing on Bazzite, most likely because Bazzite ships no `powerprofilesctl`.
+- **mise release age** (agents 1.1.1): newer mise rejects `MISE_MINIMUM_RELEASE_AGE=0`, which Omarchy's sign-in
+  sets. The stand-in unsets it, which also means no minimum. Ethan hit this on Bazzite.
+
 ## Tested on
 
 | Machine | Distro | Arch | Plasma | Omarchy | Agents | Power |

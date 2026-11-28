@@ -14,5 +14,6 @@ if [[ -z $profile ]]; then
   [[ -r $POWER_STATE_DIR/$source ]] || exit 0
   profile=$(<"$POWER_STATE_DIR/$source")
 fi
-powerprofilesctl set "$profile" || exit 1
+source "$dir/ppd.sh"
+profile_to_set=$profile ppd_set || exit 1
 mkdir -p "$POWER_STATE_DIR" && echo "$profile" >"$POWER_STATE_DIR/$source"

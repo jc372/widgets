@@ -28,7 +28,8 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 - **Never edit `vendor/omarchy/` by hand.** Update it with `scripts/vendor-omarchy.sh <commit>` and keep its
   LICENSE, NOTICE and COMMIT. KDE behaviour goes in `vendor/kde-bin/` (ours) or the widget itself.
 - **KDE mode stays minimal:** plain Plasma and freedesktop tools (`notify-send`, `xdg-open`, the default
-  terminal, `upower`, `powerprofilesctl`). No Omarchy theming. Hide features that only make sense on Omarchy.
+  terminal, `upower`, power profiles over D-Bus). Don't assume a distro's CLI wrappers exist: Bazzite has no
+  `powerprofilesctl`. Prefer the D-Bus interface Plasma itself uses. No Omarchy theming. Hide features that only make sense on Omarchy.
 - **Unofficial:** don't use Omarchy's logo or present the widgets as Omarchy's own.
 - **Destructive actions confirm in the UI first** (sign-out/remove).
 - **Shell quoting:** commands pass through the Plasma5Support `executable` engine (`sh -c`) and often through

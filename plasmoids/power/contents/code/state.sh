@@ -50,7 +50,8 @@ if command -v omarchy-powerprofiles-list >/dev/null; then
   profiles=$(omarchy-powerprofiles-list --active-state 2>/dev/null |
     jq -Rn '[inputs | select(length > 0) | split("\t") | {name: .[0], active: (.[1] == "1")}]')
 else
-  profiles=$(powerprofilesctl list 2>/dev/null | sed -nE 's/^(\*?) *([a-z-]+):$/\2\t\1/p' |
+  source "$(dirname "$0")/ppd.sh"
+  profiles=$(ppd_list) || profiles=$(powerprofilesctl list 2>/dev/null | sed -nE 's/^(\*?) *([a-z-]+):$/\2\t\1/p' |
     jq -Rn '[inputs | split("\t") | {name: .[0], active: (.[1] == "*")}] | sort_by({"power-saver": 0, balanced: 1, performance: 2}[.name] // 3)')
 fi
 

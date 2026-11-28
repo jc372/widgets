@@ -29,4 +29,7 @@ if [[ -z $real ]]; then
   [[ -x $real ]] || { echo "mise didn't land in ~/.local/bin." >&2; exit 1; }
   echo
 fi
+# Omarchy's sign-in sets MISE_MINIMUM_RELEASE_AGE=0 to install the newest CLI; newer mise
+# releases reject a bare 0 ("invalid minimum release age"). Unset is the same: no minimum.
+[[ ${MISE_MINIMUM_RELEASE_AGE:-} == 0 ]] && unset MISE_MINIMUM_RELEASE_AGE
 exec "$real" "$@"

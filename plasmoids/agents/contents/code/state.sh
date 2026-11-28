@@ -6,7 +6,10 @@
 #   apps     provider -> desktop entry id, for installed desktop apps
 source "$(dirname "$0")/env.sh"
 dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/agents/usage"
-records=$(jq -cs '[.[] | select(.ready == true)]' "$dir"/*.json 2>/dev/null || echo '[]')
+# jq prints [] and then fails when the glob matches nothing, so only the first line is
+# taken; the fallback is for a jq that printed nothing at all.
+records=$(jq -cs '[.[] | select(.ready == true)]' "$dir"/*.json 2>/dev/null | head -1)
+[[ -n $records ]] || records='[]'
 default=$(omarchy-default-agent 2>/dev/null)
 checks=$(omarchy-agent-account-add --check 2>/dev/null | jq -Rn '[inputs | split(" ") | {(.[0]): .[1]}] | add // {}')
 

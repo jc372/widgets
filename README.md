@@ -128,6 +128,21 @@ The native collection includes Agents, Shrew, Power, and Tailscale. Omarchy Upda
 
 See [native install commands](docs/PACKAGING.md) or [all releases](https://github.com/jc372/widgets/releases).
 
+## GNOME
+
+The same four widgets run on GNOME Shell 46-48 as panel indicators, in [`gnome/`](gnome/README.md):
+
+    gnome/install.sh              # installs the extension and enables it
+    gnome/install.sh --uninstall  # removes it
+
+GNOME cannot host Plasma applets, so only the UI is new. Every reading still comes from the Plasma
+widgets' own collectors — `install.sh` copies `plasmoids/*/contents/code` (and the `vendor/` helpers the
+Agents collectors use) into the extension, so there is one implementation of each measurement. The KDE
+files are only read, never modified, and the KDE install path is unchanged.
+
+Tested on Debian 13 with GNOME Shell 48.7: Shrew (CPU · memory in the panel), Tailscale, Power and Agents
+indicators all report live data. Menus are built but have not been clicked through yet.
+
 ## Install on KDE Plasma
 
 ### Installer bundle

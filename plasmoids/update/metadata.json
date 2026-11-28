@@ -5,7 +5,7 @@
         "Name": "jc372"
       }
     ],
-    "BugReportUrl": "https://github.com/jc372/omarchy-plasma-widgets/issues",
+    "BugReportUrl": "https://github.com/jc372/widgets/issues",
     "Category": "System Information",
     "Description": "Shows when Omarchy updates are waiting and runs omarchy-update. Omarchy only: other distros have their own updater.",
     "Icon": "system-software-update",
@@ -13,7 +13,7 @@
     "License": "MIT",
     "Name": "Omarchy Update",
     "Version": "1.1.0",
-    "Website": "https://github.com/jc372/omarchy-plasma-widgets"
+    "Website": "https://github.com/jc372/widgets"
   },
   "KPackageStructure": "Plasma/Applet",
   "X-Plasma-API-Minimum-Version": "6.0",

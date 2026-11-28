@@ -5,7 +5,7 @@
         "Name": "jc372"
       }
     ],
-    "BugReportUrl": "https://github.com/jc372/omarchy-plasma-widgets/issues",
+    "BugReportUrl": "https://github.com/jc372/widgets/issues",
     "Category": "Online Services",
     "Description": "Tailscale status, connect and disconnect, accounts, exit nodes, your machines with copy actions, and Taildrop, through the tailscale CLI",
     "Icon": "network-vpn",
@@ -13,7 +13,7 @@
     "License": "MIT",
     "Name": "Tailscale",
     "Version": "1.1.0",
-    "Website": "https://github.com/jc372/omarchy-plasma-widgets"
+    "Website": "https://github.com/jc372/widgets"
   },
   "KPackageStructure": "Plasma/Applet",
   "X-Plasma-API-Minimum-Version": "6.0",

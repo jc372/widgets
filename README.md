@@ -2,7 +2,7 @@
 
 **Desktop widgets for KDE Plasma 6.** Add live system details, battery controls, AI agent usage, and network tools to the Plasma system tray or panel.
 
-[Downloads and releases](https://github.com/jc372/omarchy-plasma-widgets/releases) · [Installation](#install-on-kde-plasma) · [Widgets](#whats-included)
+[Downloads and releases](https://github.com/jc372/widgets/releases) · [Installation](#install-on-kde-plasma) · [Widgets](#whats-included)
 
 ## KDE Plasma compatibility
 
@@ -99,7 +99,7 @@ isn't installed, because they have their own updater (Discover on KDE).
 
 ## Install on KDE Plasma
 
-Open [Releases](https://github.com/jc372/omarchy-plasma-widgets/releases) and choose a download.
+Open [Releases](https://github.com/jc372/widgets/releases) and choose a download.
 
 | Download | Use it to |
 | --- | --- |

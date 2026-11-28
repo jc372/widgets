@@ -5,7 +5,7 @@
         "Name": "jc372"
       }
     ],
-    "BugReportUrl": "https://github.com/jc372/omarchy-plasma-widgets/issues",
+    "BugReportUrl": "https://github.com/jc372/widgets/issues",
     "Category": "System Information",
     "Description": "AI coding agent usage limits, sign-ins and local model servers for KDE Plasma, built on Omarchy's agent scripts (bundled when Omarchy isn't installed)",
     "Icon": "code-context",
@@ -13,7 +13,7 @@
     "License": "MIT",
     "Name": "Agents",
     "Version": "1.2.0",
-    "Website": "https://github.com/jc372/omarchy-plasma-widgets"
+    "Website": "https://github.com/jc372/widgets"
   },
   "KPackageStructure": "Plasma/Applet",
   "X-Plasma-API-Minimum-Version": "6.0",

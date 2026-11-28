@@ -5,7 +5,7 @@
         "Name": "jc372"
       }
     ],
-    "BugReportUrl": "https://github.com/jc372/omarchy-plasma-widgets/issues",
+    "BugReportUrl": "https://github.com/jc372/widgets/issues",
     "Category": "System Information",
     "Description": "Shrew, a system monitor: a live dashboard for CPU, memory, GPU, battery, processes, disks, network, sensors and system details",
     "Icon": "utilities-system-monitor",
@@ -13,7 +13,7 @@
     "License": "MIT",
     "Name": "Shrew",
     "Version": "1.8.0",
-    "Website": "https://github.com/jc372/omarchy-plasma-widgets"
+    "Website": "https://github.com/jc372/widgets"
   },
   "KPackageStructure": "Plasma/Applet",
   "X-Plasma-API-Minimum-Version": "6.0",

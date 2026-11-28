@@ -2,7 +2,7 @@
 
 Widgets is a collection of KDE Plasma 6 widgets maintained by jc. Several widgets are inspired by Omarchy
 and reuse its scripts when available. The current checkout uses the GitHub repository
-`jc372/omarchy-plasma-widgets`.
+`jc372/widgets`.
 
 Shared rules for all projects come from the AIShare `RULES.md` in your user-level context. This file adds only what is
 specific to this project and wins where it is more specific.

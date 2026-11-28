@@ -4,6 +4,11 @@ As of: 2026-11-27
 
 ## Working
 
+- **Bazzite Pixels 1.3.0** adds a standalone KDE Plasma 6 lock-screen wallpaper under
+  `wallpapers/bazzite-pixels/`. On Bazzite 45 with Plasma 6.8.3, a clean per-user package install preserved
+  all six runtime files. Offscreen Qt rendering loaded the three artwork assets and verified 18 key frames.
+  Live lock-screen interaction was outside the offscreen test.
+
 - **agents 1.0.0** loads in plasmawindowed and in the panel with no QML errors (Plasma 6.8.0, Omarchy, aarch64).
   - Shows usage meters and reset countdowns from Omarchy's records, with today's tokens, prompts and sessions.
   - The panel shows the robot glyph and the highest limit percentage.

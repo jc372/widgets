@@ -95,10 +95,17 @@ isn't installed, because they have their own updater (Discover on KDE).
     cd omarchy-plasma-widgets
     scripts/install.sh
 
-This installs the widgets for your user, reloads Plasma, and puts any widget that isn't on a panel yet at the end
-of your first panel. A widget whose requirement is missing is skipped: Omarchy Update needs Omarchy, and Tailscale
-needs `tailscale`. Drag them where you like in the panel's Edit Mode. `scripts/install.sh power` installs one
-widget; `--no-panel` leaves the panel alone.
+This installs the widgets for your user, enables them in the **system tray**, and reloads Plasma once. In the tray
+they behave like Plasma's own entries: right-click the tray arrow → **Configure System Tray → Entries** to set each
+one to *Always shown*, *Shown when relevant*, *Always hidden* or *Disabled*. Re-running the installer (how you
+upgrade) keeps those choices, including a widget you disabled. Each widget also has its own settings: right-click
+it → Configure…
+
+A widget whose requirement is missing is skipped: Omarchy Update needs Omarchy, and Tailscale needs `tailscale`.
+In the tray, Omarchy Update stays out of sight until an update is waiting (with *Shown when relevant*, the default).
+
+`scripts/install.sh power` installs one widget; `--panel` puts them directly on the panel instead of the tray;
+`--no-panel` installs without placing them.
 
 **From a release:** download `<widget>-<version>.plasmoid` from the Releases page, then right-click the panel →
 Add Widgets… → Get New → Install Widget From Local File, or run

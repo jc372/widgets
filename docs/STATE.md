@@ -65,6 +65,14 @@ As of: 2026-11-27
 - **install.sh** added Tailscale and Omarchy Update to the panel here (the add-to-panel path, run for real), and skips
   widgets whose `X-JC372-Requires` command is missing.
 
+- **System tray** (agents 1.2.0, power 1.2.0, tailscale 1.1.0, update 1.1.0): all four are tray entries, with
+  Configure pages. `install.sh` enables them in the tray, moves panel copies into it, and keeps entries the user
+  disabled. Tested here: moved from the panel to the tray, all four load in the tray with no log errors, a second run
+  changed nothing, and a disabled Omarchy Update stayed disabled.
+- **install.sh restart bug, fixed:** each run used to restart Plasma twice. Several runs in a row hit systemd's limit
+  and left Plasma stopped (it happened here once; restored with `reset-failed` + `start`). Now there's one restart
+  per run, with `reset-failed` first. Three runs back to back left Plasma running.
+
 ## Tested on
 
 | Machine | Distro | Arch | Plasma | Omarchy | Agents | Power | Tailscale | Update |

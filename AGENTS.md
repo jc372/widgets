@@ -44,6 +44,12 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
   install-then-login sequence in a fresh `HOME` after changing it.
 - Don't name QML properties `id`, `state` or `top`; these collide with built-ins. Items inside
   `fullRepresentation` aren't reachable from the root scope, so drive them with bindings.
+- **Plasma restarts:** at most one per `install.sh` run, through `restart_plasma` (it clears systemd's start-rate
+  counter first). Several quick restarts hit systemd's limit and leave the user with no panel; this happened on
+  2026-11-27. Never chain `systemctl --user restart plasma-plasmashell` without `reset-failed`.
+- **Tray-first:** widgets are system-tray items (`X-Plasma-NotificationArea`). The tray owns visibility; widgets
+  only set `Plasmoid.status` (Passive when there's nothing to show). In the tray, show icons only and no title in
+  the popup header (`inTray`).
 - `check.sh` greps the journal by id and repo path; a `--link` install logs its repo path, not its id.
 
 ## Where things are

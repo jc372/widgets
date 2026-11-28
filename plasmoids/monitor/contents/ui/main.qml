@@ -78,7 +78,7 @@ PlasmoidItem {
         if (pending || (!quick && (!dashboard.visible || dashboard.paused)))
             return
         pendingQuick = quick
-        const details = !quick && (dashboard.page === dashboard.storagePage || dashboard.page === dashboard.hardwarePage) ? " --details" : ""
+        const details = !quick && dashboard.needsDetails ? " --details" : ""
         pending = sampleScript + (quick ? " --quick" : details) + (graphics ? " --graphics" : "")
             + "; exit $? # " + (++requestNumber)
         executable.connectSource(pending)
@@ -199,6 +199,13 @@ PlasmoidItem {
     MonitorWindow {
         id: dashboard
         transientParent: null
+        // View options live in the widget's configuration (also editable under Configure…).
+        startPage: Plasmoid.configuration.startPage
+        processView: Plasmoid.configuration.processView
+        coreView: Plasmoid.configuration.coreView
+        sensorView: Plasmoid.configuration.sensorView
+        refreshMs: Plasmoid.configuration.refreshMs
+        onOptionChanged: (name, value) => Plasmoid.configuration[name] = value
         onVisibleChanged: {
             if (visible) {
                 root.refresh(false, true)

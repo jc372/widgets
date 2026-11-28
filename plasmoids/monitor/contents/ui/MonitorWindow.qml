@@ -10,7 +10,7 @@ ApplicationWindow {
     id: monitor
 
     width: 1120
-    height: 760
+    height: 780
     minimumWidth: 680
     minimumHeight: 500
     title: qsTr("System Monitor")
@@ -59,49 +59,89 @@ ApplicationWindow {
         return ink
     }
 
+    // Pages, in tab order. The keys are what the "Open on" option stores.
+    readonly property var pageKeys: ["overview", "processes", "cpu", "gpu", "power", "storage", "diskmap", "network", "sensors"]
+    readonly property var pageTitles: [qsTr("Overview"), qsTr("Processes"), qsTr("CPU & Memory"), qsTr("GPU"), qsTr("Power"),
+        qsTr("Storage"), qsTr("Disk Map"), qsTr("Network"), qsTr("Sensors")]
     readonly property int overviewPage: 0
     readonly property int processesPage: 1
-    readonly property int storagePage: 2
-    readonly property int hardwarePage: 3
-    readonly property int cpuPage: 4
-    readonly property int diskMapPage: 5
-    readonly property int graphicsPage: 6
-    readonly property int powerPage: 7
+    readonly property int cpuPage: 2
+    readonly property int gpuPage: 3
+    readonly property int powerPage: 4
+    readonly property int storagePage: 5
+    readonly property int diskMapPage: 6
+    readonly property int networkPage: 7
+    readonly property int sensorsPage: 8
+    // Pages whose sample needs --details (mounts, disk models, interface state).
+    readonly property bool needsDetails: page === storagePage || page === networkPage
+    readonly property var tabs: pageKeys.map((key, index) => ({key: key, title: pageTitles[index], page: index}))
+        .filter(tab => tab.page !== powerPage || hasBattery)
+    function pageIndex(key) { return Math.max(0, pageKeys.indexOf(key)) }
+
+    // View options, saved in the widget's configuration by main.qml.
+    property string startPage: "overview"
+    property string processView: "heatmap"
+    property string coreView: "graphs"
+    property string sensorView: "bars"
+    signal optionChanged(string name, var value)
+    function setOption(name, value) {
+        monitor[name] = value
+        optionChanged(name, value)
+    }
+    onVisibleChanged: {
+        if (visible) {
+            page = hasBattery || pageIndex(startPage) !== powerPage ? pageIndex(startPage) : overviewPage
+            processHeatmap = processView === "heatmap"
+        }
+    }
+
     property int batteryHours: 1
     property var batteryStats: ({})
     property var graphicsTrends: ({})
     readonly property var battery: batteryStats.battery || {}
+    readonly property var batteryNow: snapshot.batteryNow || {}
     readonly property bool hasBattery: Boolean(snapshot.laptopBattery || battery.name)
+    // The freshest battery reading: every sample's sysfs reading, or UPower's from the battery query.
+    readonly property var batteryLive: batteryNow.percentage !== undefined && batteryNow.percentage !== null ? batteryNow : battery
     readonly property string batteryProblem: battery.problem === "timeout"
         ? qsTr("The battery driver is not responding, so battery readings are missing or stale.")
         : battery.problem === "implausible"
         ? qsTr("The battery reports %1 W while discharging. Its readings look frozen.").arg((battery.watts || 0).toFixed(2))
         : ""
+    function batteryStateText(source) {
+        return source.state === "Discharging" ? qsTr("discharging") : source.state === "Charging" ? qsTr("charging")
+            : source.state ? String(source.state).toLowerCase() : ""
+    }
+    function batteryTimeText(source) {
+        return source.seconds > 0 ? (source.onBattery ? qsTr("%1 left").arg(elapsed(source.seconds))
+            : qsTr("%1 to full").arg(elapsed(source.seconds))) : ""
+    }
     readonly property string batterySummary: [
-        battery.watts === undefined || battery.watts === null ? "" : battery.watts.toFixed(1) + " W",
-        battery.seconds > 0 ? (battery.onBattery ? qsTr("%1 left").arg(elapsed(battery.seconds)) :
-            qsTr("%1 to full").arg(elapsed(battery.seconds))) : "",
-        batteryStats.profile || ""
+        batteryLive.watts === undefined || batteryLive.watts === null ? "" : batteryLive.watts.toFixed(1) + " W",
+        batteryTimeText(batteryLive), batteryStats.profile || ""
     ].filter(Boolean).join("  ·  ")
     readonly property var batteryDetails: [
         {label: qsTr("Charge"), value: battery.energy > 0 ? battery.energy.toFixed(1) + " Wh" : ""},
         {label: qsTr("Full capacity"), value: battery.full > 0 ? battery.full.toFixed(1) + " Wh" : "",
-            note: battery.design > 0 ? qsTr("%1 Wh design capacity").arg(battery.design.toFixed(1)) : ""},
+            note: battery.design > 0 ? qsTr("%1 Wh when new").arg(battery.design.toFixed(1)) : ""},
         {label: qsTr("Battery health"), value: battery.full > 0 && battery.design > 0
             ? percent(100 * battery.full / battery.design) : ""},
         {label: qsTr("Charge cycles"), value: battery.cycles >= 0 && battery.cycles !== null ? String(battery.cycles) : ""},
-        {label: qsTr("Charge thresholds"), value: battery.end > 0
-            ? (battery.start > 0 ? battery.start + "% / " : "") + battery.end + "%" : ""},
+        {label: qsTr("Charge limits"), value: battery.end > 0
+            ? (battery.start > 0 ? battery.start + "% – " : "") + battery.end + "%" : "",
+            note: battery.end > 0 ? qsTr("Charging stops at the upper limit") : ""},
         {label: qsTr("Voltage"), value: battery.voltage > 0 ? battery.voltage.toFixed(2) + " V" : ""},
-        {label: qsTr("Battery temperature"), value: battery.temperature !== undefined && battery.temperature !== null
+        {label: qsTr("Temperature"), value: battery.temperature !== undefined && battery.temperature !== null
             ? temperature(battery.temperature) : ""},
-        {label: qsTr("Active profile"), value: batteryStats.profile || ""},
-        {label: qsTr("Saved profiles"), value: batteryStats.savedBattery || batteryStats.savedAc
-            ? [batteryStats.savedBattery ? qsTr("Battery: %1").arg(batteryStats.savedBattery) : "",
-                batteryStats.savedAc ? qsTr("AC: %1").arg(batteryStats.savedAc) : ""].filter(Boolean).join(" · ") : ""}
+        {label: qsTr("Power profile"), value: batteryStats.profile || "",
+            note: [batteryStats.savedBattery ? qsTr("battery: %1").arg(batteryStats.savedBattery) : "",
+                batteryStats.savedAc ? qsTr("AC: %1").arg(batteryStats.savedAc) : ""].filter(Boolean).join(" · ")},
+        // Firmware often reports a bare serial-like number as the model, so it's labelled here
+        // rather than shown next to the readings.
+        {label: qsTr("Battery model"), value: battery.name ? String(battery.name) : ""}
     ].filter(reading => reading.value !== "")
     property int page: overviewPage
-    property bool processHeatmap: false
+    property bool processHeatmap: true
     property string heatmapMetric: "cpu"
     signal scanDirectory(string path)
     function showDiskResult(result) { diskMap.showResult(result) }
@@ -124,6 +164,9 @@ ApplicationWindow {
     property var networkRows: []
     property var diskRows: []
     property var trends: ({})
+    property var coreTrends: ({})
+    property var netTrends: ({})
+    property var diskTrends: ({})
     property string sensorQuery: ""
     property string processQuery: ""
     property string sortKey: "cpu"
@@ -131,16 +174,18 @@ ApplicationWindow {
 
     readonly property var mem: snapshot.mem || ({})
     readonly property real memoryUsed: Math.max(0, (mem.MemTotal || 0) - (mem.MemAvailable || 0))
+    readonly property real memoryCache: Math.max(0, (mem.Cached || 0) + (mem.Buffers || 0) + (mem.SReclaimable || 0) - (mem.Shmem || 0))
     readonly property real swapUsed: (mem.SwapTotal || 0) - (mem.SwapFree || 0)
     readonly property real memoryPercent: mem.MemTotal ? 100 * memoryUsed / mem.MemTotal : 0
     readonly property var physicalDisks: diskRows.filter(row => (snapshot.physicalDisks || []).includes(row.name))
+    readonly property var otherDisks: diskRows.filter(row => !(snapshot.physicalDisks || []).includes(row.name))
+    readonly property var coreNames: Object.keys(snapshot.cores || {})
     readonly property var busiestCore: {
         const values = Object.keys(cpuLoads).filter(name => name !== "cpu")
             .map(name => cpuLoads[name]).filter(value => value !== null)
         return values.length ? Math.max(...values) : null
     }
     readonly property var graphics: snapshot.gpus || []
-    readonly property var primaryGpu: graphics.find(gpu => gpu.busy !== null) || graphics[0]
     property var fans: []
     readonly property var readableFans: fans.filter(fan => fan.value !== null)
     readonly property var unavailableFans: fans.filter(fan => fan.value === null)
@@ -151,6 +196,16 @@ ApplicationWindow {
             .sort((first, second) => first.name.toLowerCase().localeCompare(second.name.toLowerCase()))
     }
     readonly property var hotSensors: snapshot.temperatureAlerts || []
+    // hwmon power channels. A battery's channel is signed (negative while discharging), so it's
+    // shown as a draw with its direction rather than a negative number.
+    readonly property var powerSensors: (snapshot.power || []).map(sensor => {
+        const [chip, channel] = sensor.name.split(" · ")
+        const isBattery = /bat/i.test(chip)
+        return {label: isBattery ? qsTr("Battery") : chip, channel: channel || "",
+            value: Math.abs(sensor.value).toFixed(2) + " W",
+            note: isBattery ? (sensor.value < 0 ? qsTr("discharging") : sensor.value > 0 ? qsTr("charging") : qsTr("idle"))
+                : chip + (channel ? " · " + channel : "")}
+    })
 
     function amount(value) {
         if (value === null || value === undefined)
@@ -164,11 +219,12 @@ ApplicationWindow {
         return value.toFixed(unit && value < 100 ? 1 : 0) + " " + units[unit]
     }
 
-    function rate(value) { return value === null ? "—" : amount(value) + "/s" }
+    function rate(value) { return value === null || value === undefined ? "—" : amount(value) + "/s" }
     function percent(value) { return value === null || value === undefined ? "—" : value.toFixed(1) + "%" }
-    function temperature(value) { return value === null ? "—" : value.toFixed(1) + " °C" }
+    function temperature(value) { return value === null || value === undefined ? "—" : value.toFixed(1) + " °C" }
     function frequency(clock, limit) {
-        return clock === null ? "—" : clock.toFixed(0) + " MHz" + (limit > 0 ? " / " + limit.toFixed(0) + " MHz" : "")
+        return clock === null || clock === undefined ? "—"
+            : clock.toFixed(0) + " MHz" + (limit > 0 ? " / " + limit.toFixed(0) + " MHz" : "")
     }
 
     function appendSample(history, reading) {
@@ -185,6 +241,10 @@ ApplicationWindow {
         return fan.value === null ? qsTr("Unavailable") : qsTr("%1 RPM").arg(fan.value.toFixed(0))
     }
 
+    readonly property string fanSummary: !readableFans.length ? ""
+        : readableFans.every(fan => fan.value === 0) ? qsTr("Fans idle")
+        : readableFans.map(fan => fanLabel(fan) + " " + fanSpeed(fan)).join(" · ")
+
     function temperatureColor(sensor) {
         if (!(sensor.limit > 0))
             return muted
@@ -194,6 +254,10 @@ ApplicationWindow {
         if (margin <= 10)
             return heatYellow
         return heatGreen
+    }
+
+    function loadColor(fraction) {
+        return fraction >= 0.9 ? heatRed : fraction >= 0.6 ? heatYellow : mint
     }
 
     function elapsed(seconds) {
@@ -227,6 +291,23 @@ ApplicationWindow {
             ? rows.reduce((sum, row) => sum + (row[key] || 0), 0) : null
     }
 
+    function ioTrends(before, rows) {
+        const result = {}
+        for (const row of rows) {
+            const old = before[row.name] || {}
+            result[row.name] = {down: appendSample(old.down || [], row.down), up: appendSample(old.up || [], row.up)}
+        }
+        return result
+    }
+
+    // GPU clock residency between two samples: ms spent at each clock since the last sample.
+    function residencyDelta(now, old) {
+        if (!now || !old || now.length !== old.length)
+            return null
+        const delta = now.map((row, index) => [row[0], Math.max(0, row[1] - old[index][1])])
+        return delta.reduce((sum, row) => sum + row[1], 0) > 0 ? delta : null
+    }
+
     function acceptSample(next) {
         const old = previous
         const seconds = old ? next.time - old.time : 0
@@ -244,17 +325,39 @@ ApplicationWindow {
         diskRows = ioRows(next.disks, old && old.disks, seconds)
         cpuLoads = loads
         snapshot = next
+
+        const cores = {}
+        for (const name of Object.keys(loads))
+            if (name !== "cpu")
+                cores[name] = appendSample(coreTrends[name] || [], loads[name])
+        coreTrends = cores
+        netTrends = ioTrends(netTrends, networkRows)
+        diskTrends = ioTrends(diskTrends, diskRows)
+
         const gpuHistory = {}
+        const oldGpus = new Map(old ? (old.gpus || []).map(gpu => [gpu.id, gpu]) : [])
         for (const gpu of graphics) {
             const before = graphicsTrends[gpu.id] || {}
+            const recent = residencyDelta(gpu.residency, (oldGpus.get(gpu.id) || {}).residency)
+            // Share of the interval spent above the lowest clock: an activity estimate for
+            // drivers (like Adreno's) that don't report utilization.
+            const recentTotal = recent ? recent.reduce((sum, row) => sum + row[1], 0) : 0
+            const active = recent ? 100 * (recentTotal - recent[0][1]) / recentTotal : null
             gpuHistory[gpu.id] = {busy: appendSample(before.busy || [], gpu.busy),
-                clock: appendSample(before.clock || [], gpu.clock)}
+                clock: appendSample(before.clock || [], gpu.clock),
+                temp: appendSample(before.temp || [], gpu.temp),
+                active: appendSample(before.active || [], active),
+                recent: recent || before.recent || null}
         }
         graphicsTrends = gpuHistory
+
+        const live = next.batteryNow || {}
         const values = {cpu: loads.cpu, memory: next.mem.MemTotal ? memoryPercent : null,
             receive: total(networkRows, "down"), send: total(networkRows, "up"),
             diskRead: total(physicalDisks, "down"), diskWrite: total(physicalDisks, "up"),
-            temperature: temperatures.length ? Math.max(0, temperatures[0].value) : null}
+            temperature: temperatures.length ? Math.max(0, temperatures[0].value) : null,
+            batteryWatts: live.watts === undefined ? null : live.watts,
+            batteryPercent: live.percentage === undefined ? null : live.percentage}
         const history = {}
         for (const key of Object.keys(values)) {
             const points = trends[key] || []
@@ -304,6 +407,9 @@ ApplicationWindow {
         return shown
     }
 
+    readonly property int cardColumns: width >= 1000 ? 3 : 2
+    readonly property int tileColumns: width >= 1000 ? 4 : width >= 760 ? 3 : 2
+
     Shortcut {
         sequence: "Ctrl+F"
         onActivated: {
@@ -323,6 +429,13 @@ ApplicationWindow {
         color: monitor.muted
         font.pixelSize: 12
         textFormat: Text.PlainText
+    }
+
+    component SectionTitle: RowLayout {
+        property alias text: sectionHeading.text
+        Layout.fillWidth: true
+        Layout.topMargin: 8
+        Heading { id: sectionHeading; font.pixelSize: 15; Layout.fillWidth: true; elide: Text.ElideRight }
     }
 
     component Panel: Rectangle {
@@ -347,6 +460,89 @@ ApplicationWindow {
         }
     }
 
+    // One reading in its own box: a caption, the value, and an optional note. Fixed height and
+    // elided text, so a long value can't spill into its neighbour.
+    component StatTile: Panel {
+        id: tile
+        property string label
+        property string value
+        property string note
+        property color valueColor: monitor.ink
+        property real fraction: -1
+        Layout.preferredWidth: 1
+        implicitHeight: 80
+        ToolTip.visible: tileHover.hovered && (tileValue.truncated || tileNote.truncated)
+        ToolTip.text: [label, value, note].filter(Boolean).join("\n")
+        HoverHandler { id: tileHover }
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 12
+            spacing: 2
+            Caption { text: tile.label; Layout.fillWidth: true; elide: Text.ElideRight }
+            Label {
+                id: tileValue
+                Layout.fillWidth: true
+                text: tile.value || "—"
+                color: tile.valueColor
+                font.pixelSize: 17
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+            }
+            Caption { id: tileNote; visible: tile.note.length > 0; text: tile.note; Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: 11 }
+            Meter { visible: tile.fraction >= 0; fraction: tile.fraction; fillColor: monitor.loadColor(tile.fraction); Layout.fillWidth: true }
+            Item { Layout.fillHeight: true }
+        }
+    }
+
+    // A chart in a box: label, current value, a line chart, an optional note.
+    component ChartBox: Panel {
+        id: chartBox
+        property string label
+        property string value
+        property string note
+        property var series: []
+        property var secondarySeries: []
+        property var positions: []
+        property color accent: monitor.mint
+        property color secondaryAccent: monitor.violet
+        property real maxValue: 100
+        property int chartHeight: 110
+        Layout.preferredWidth: 1
+        implicitHeight: chartBody.implicitHeight + 24
+
+        ColumnLayout {
+            id: chartBody
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 12
+            spacing: 4
+            RowLayout {
+                Layout.fillWidth: true
+                Caption { text: chartBox.label; color: chartBox.accent; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+                Label { text: chartBox.value; color: monitor.ink; font.pixelSize: 15; font.weight: Font.DemiBold; textFormat: Text.PlainText }
+            }
+            Trend {
+                Layout.fillWidth: true
+                Layout.preferredHeight: chartBox.chartHeight
+                samples: chartBox.series
+                secondarySamples: chartBox.secondarySeries
+                positions: chartBox.positions
+                ink: chartBox.accent
+                secondaryInk: chartBox.secondaryAccent
+                gridColor: monitor.borderColor
+                ceiling: chartBox.maxValue
+            }
+            Caption {
+                text: chartBox.note || " "
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+            }
+        }
+    }
+
     component Metric: Panel {
         id: metric
         property string label
@@ -358,6 +554,7 @@ ApplicationWindow {
         property string actionLabel
         property string secondaryActionLabel
         property string valueLabel
+        property real fraction: -1
         signal clicked()
         signal secondaryClicked()
         property color accent: monitor.mint
@@ -379,13 +576,14 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.margins: 15
             spacing: 4
-            Caption { text: metric.label; color: metric.accent; font.weight: Font.DemiBold }
+            Caption { text: metric.label; color: metric.accent; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
             RowLayout {
                 Layout.fillWidth: true
                 Heading { text: metric.value; font.pixelSize: 27; elide: Text.ElideRight; Layout.maximumWidth: metric.width - 30 }
                 Caption { text: metric.valueLabel; Layout.fillWidth: true; elide: Text.ElideRight }
             }
             Caption { text: metric.subtitle; Layout.fillWidth: true; elide: Text.ElideRight }
+            Meter { visible: metric.fraction >= 0; fraction: metric.fraction; fillColor: metric.accent; Layout.fillWidth: true; Layout.topMargin: 3 }
             Trend {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -444,6 +642,52 @@ ApplicationWindow {
             }
             Caption { visible: detail.note.length > 0; text: detail.note; Layout.fillWidth: true; wrapMode: Text.Wrap }
             Meter { visible: detail.fraction >= 0; fraction: detail.fraction; Layout.fillWidth: true }
+        }
+    }
+
+    // A segmented switch for a view option, e.g. Heatmap | List. Drawn here rather than relying on
+    // the style's "highlighted" button, which looks different (or not at all) between styles.
+    component ViewSwitch: Rectangle {
+        id: viewSwitch
+        property var options: []     // [{key, title}]
+        property string current
+        signal picked(string key)
+        implicitWidth: switchRow.implicitWidth + 4
+        implicitHeight: 32
+        radius: 8
+        color: monitor.surface
+        border.color: monitor.borderColor
+        Row {
+            id: switchRow
+            anchors.centerIn: parent
+            spacing: 2
+            Repeater {
+                model: viewSwitch.options
+                AbstractButton {
+                    id: segment
+                    required property var modelData
+                    readonly property bool selected: viewSwitch.current === modelData.key
+                    implicitWidth: segmentLabel.implicitWidth + 24
+                    implicitHeight: 28
+                    hoverEnabled: true
+                    Accessible.name: modelData.title
+                    Accessible.checked: selected
+                    background: Rectangle {
+                        radius: 6
+                        color: segment.selected ? monitor.accent
+                            : segment.hovered ? monitor.alternateSurface : "transparent"
+                    }
+                    contentItem: Label {
+                        id: segmentLabel
+                        text: segment.modelData.title
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        font.pixelSize: 12
+                        color: segment.selected ? monitor.surface : monitor.ink
+                    }
+                    onClicked: viewSwitch.picked(modelData.key)
+                }
+            }
         }
     }
 
@@ -514,8 +758,71 @@ ApplicationWindow {
             ComboBox {
                 Accessible.name: qsTr("Sampling interval")
                 model: [qsTr("1 second"), qsTr("2 seconds"), qsTr("5 seconds")]
-                currentIndex: 1
-                onActivated: index => monitor.refreshMs = [1000, 2000, 5000][index]
+                currentIndex: Math.max(0, [1000, 2000, 5000].indexOf(monitor.refreshMs))
+                onActivated: index => monitor.setOption("refreshMs", [1000, 2000, 5000][index])
+            }
+            Button {
+                text: qsTr("View")
+                onClicked: viewMenu.open()
+                Menu {
+                    id: viewMenu
+                    y: parent.height
+                    Menu {
+                        title: qsTr("Open on")
+                        Repeater {
+                            model: monitor.tabs.filter(tab => tab.key !== "diskmap")
+                            MenuItem {
+                                required property var modelData
+                                text: modelData.title.replace("&", "&&")
+                                checkable: true
+                                checked: monitor.startPage === modelData.key
+                                onTriggered: monitor.setOption("startPage", modelData.key)
+                            }
+                        }
+                    }
+                    Menu {
+                        title: qsTr("Processes")
+                        Repeater {
+                            model: [{key: "heatmap", title: qsTr("Heatmap")}, {key: "list", title: qsTr("List")}]
+                            MenuItem {
+                                required property var modelData
+                                text: modelData.title
+                                checkable: true
+                                checked: monitor.processView === modelData.key
+                                onTriggered: {
+                                    monitor.setOption("processView", modelData.key)
+                                    monitor.processHeatmap = modelData.key === "heatmap"
+                                }
+                            }
+                        }
+                    }
+                    Menu {
+                        title: qsTr("CPU cores")
+                        Repeater {
+                            model: [{key: "graphs", title: qsTr("Graphs")}, {key: "bars", title: qsTr("Bars")}]
+                            MenuItem {
+                                required property var modelData
+                                text: modelData.title
+                                checkable: true
+                                checked: monitor.coreView === modelData.key
+                                onTriggered: monitor.setOption("coreView", modelData.key)
+                            }
+                        }
+                    }
+                    Menu {
+                        title: qsTr("Temperatures")
+                        Repeater {
+                            model: [{key: "bars", title: qsTr("Bars")}, {key: "list", title: qsTr("List")}]
+                            MenuItem {
+                                required property var modelData
+                                text: modelData.title
+                                checkable: true
+                                checked: monitor.sensorView === modelData.key
+                                onTriggered: monitor.setOption("sensorView", modelData.key)
+                            }
+                        }
+                    }
+                }
             }
             Button {
                 text: monitor.paused ? qsTr("Resume") : qsTr("Pause")
@@ -524,13 +831,22 @@ ApplicationWindow {
         }
 
         TabBar {
+            id: tabBar
             Layout.fillWidth: true
-            currentIndex: monitor.page
-            onCurrentIndexChanged: monitor.page = currentIndex
+            currentIndex: Math.max(0, monitor.tabs.findIndex(tab => tab.page === monitor.page))
+            onCurrentIndexChanged: {
+                const tab = monitor.tabs[currentIndex]
+                if (tab && tab.page !== monitor.page)
+                    monitor.page = tab.page
+            }
             Repeater {
-                model: [qsTr("Overview"), qsTr("Processes"), qsTr("Storage"), qsTr("Hardware"), qsTr("CPU"),
-                    qsTr("Disk Map"), qsTr("Graphics")].concat(monitor.hasBattery ? [qsTr("Power")] : [])
-                TabButton { required property string modelData; text: modelData }
+                model: monitor.tabs
+                // Tabs keep their natural width and the bar scrolls sideways when they don't fit.
+                TabButton {
+                    required property var modelData
+                    text: modelData.title.replace("&", "&&")
+                    width: Math.max(implicitWidth + 8, (monitor.width - 48) / monitor.tabs.length)
+                }
             }
         }
 
@@ -550,72 +866,45 @@ ApplicationWindow {
             Layout.fillHeight: true
             currentIndex: monitor.page
 
+            // ── Overview ──────────────────────────────────────────────────────────────
             PageScroll {
                 ColumnLayout {
                     width: parent.width
                     spacing: 12
 
-                    Panel {
-                        visible: monitor.hasBattery
-                        implicitHeight: batterySummaryRow.implicitHeight + 12
-
-                        RowLayout {
-                            id: batterySummaryRow
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 8
-                            spacing: 14
-                            Heading { text: qsTr("Battery"); font.pixelSize: 14 }
-                            Label { text: monitor.percent(monitor.battery.percentage); color: monitor.mint }
-                            Caption {
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                text: [monitor.battery.state, monitor.batterySummary].filter(Boolean).join("  ·  ")
-                            }
-                            ToolButton {
-                                text: qsTr("Power") + " →"
-                                font.pixelSize: 12
-                                implicitHeight: 32
-                                onClicked: monitor.page = monitor.powerPage
-                            }
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: monitor.tileColumns
+                        uniformCellWidths: true
+                        columnSpacing: 12
+                        rowSpacing: 12
+                        StatTile {
+                            label: qsTr("Uptime")
+                            value: monitor.snapshot.uptime ? monitor.elapsed(monitor.snapshot.uptime) : ""
+                        }
+                        StatTile {
+                            label: qsTr("Load average")
+                            value: (monitor.snapshot.load || []).join("  ")
+                            note: qsTr("1, 5, 15 min · %1 CPUs").arg(monitor.coreNames.length)
+                        }
+                        StatTile {
+                            label: qsTr("Processes")
+                            value: monitor.processRows.length ? String(monitor.processRows.length) : ""
+                            note: monitor.processRows.length ? qsTr("%1 threads").arg(
+                                monitor.processRows.reduce((sum, row) => sum + row.threads, 0)) : ""
+                        }
+                        StatTile {
+                            label: qsTr("Swap")
+                            value: monitor.mem.SwapTotal ? monitor.amount(monitor.swapUsed) : qsTr("None")
+                            note: monitor.mem.SwapTotal ? qsTr("of %1").arg(monitor.amount(monitor.mem.SwapTotal)) : ""
+                            fraction: monitor.mem.SwapTotal ? monitor.swapUsed / monitor.mem.SwapTotal : -1
                         }
                     }
-
-                    Panel {
-                        visible: monitor.readableFans.length > 0
-                        implicitHeight: fanSummary.implicitHeight + 12
-
-                        RowLayout {
-                            id: fanSummary
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 8
-                            spacing: 14
-
-                            Heading { text: qsTr("Fan speeds"); font.pixelSize: 14 }
-                            Caption {
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                text: monitor.readableFans.map(fan => monitor.fanLabel(fan)
-                                    + "  " + monitor.fanSpeed(fan)).join("    ·    ")
-                            }
-                            ToolButton {
-                                implicitHeight: 32
-                                text: qsTr("Hardware") + " →"
-                                font.pixelSize: 12
-                                onClicked: {
-                                    monitor.page = monitor.hardwarePage
-                                    Qt.callLater(() => hardwareScroll.scrollTo(fanHeading.y))
-                                }
-                            }
-                        }
-                    }
-
-                    UnavailableFans {}
 
                     GridLayout {
                         Layout.fillWidth: true
-                        columns: monitor.width >= 940 ? 3 : 2
+                        columns: monitor.cardColumns
+                        uniformCellWidths: true
                         columnSpacing: 12
                         rowSpacing: 12
 
@@ -629,34 +918,62 @@ ApplicationWindow {
                             accent: monitor.accent
                             actionLabel: qsTr("Top processes")
                             secondaryActionLabel: qsTr("Cores")
-                            onClicked: monitor.openProcesses("cpu", false)
+                            onClicked: monitor.openProcesses("cpu", monitor.processView === "heatmap")
                             onSecondaryClicked: monitor.page = monitor.cpuPage
                         }
                         Metric {
                             label: qsTr("Memory")
                             value: monitor.mem.MemTotal ? monitor.amount(monitor.memoryUsed) : "—"
-                            valueLabel: qsTr("used")
-                            subtitle: monitor.mem.MemTotal ? qsTr("%1 available · %2 total")
-                                .arg(monitor.amount(monitor.mem.MemAvailable)).arg(monitor.amount(monitor.mem.MemTotal)) : ""
+                            valueLabel: monitor.mem.MemTotal ? qsTr("of %1").arg(monitor.amount(monitor.mem.MemTotal)) : ""
+                            subtitle: monitor.mem.MemTotal ? qsTr("%1 used · %2 cache")
+                                .arg(monitor.percent(monitor.memoryPercent)).arg(monitor.amount(monitor.memoryCache)) : ""
                             series: monitor.trends.memory || []
                             accent: monitor.blue
                             actionLabel: qsTr("Memory heatmap")
+                            secondaryActionLabel: qsTr("Details")
                             onClicked: monitor.openProcesses("rss", true)
+                            onSecondaryClicked: monitor.page = monitor.cpuPage
+                        }
+                        Repeater {
+                            model: monitor.graphics
+                            Metric {
+                                id: gpuCard
+                                required property var modelData
+                                readonly property var gpu: modelData
+                                readonly property var history: monitor.graphicsTrends[gpu.id] || {}
+                                readonly property bool hasBusy: gpu.busy !== null
+                                readonly property var activity: history.active || []
+                                label: monitor.graphics.length > 1 ? qsTr("GPU · %1").arg(gpu.name) : qsTr("GPU")
+                                value: hasBusy ? monitor.percent(gpu.busy)
+                                    : activity.length ? monitor.percent(activity[activity.length - 1])
+                                    : gpu.clock !== null ? gpu.clock.toFixed(0) + " MHz" : "—"
+                                valueLabel: hasBusy ? qsTr("busy") : activity.length ? qsTr("above idle clock") : ""
+                                subtitle: [monitor.graphics.length > 1 ? "" : gpu.name,
+                                    gpu.clock === null ? "" : gpu.clock.toFixed(0) + " MHz",
+                                    gpu.temp === null ? "" : monitor.temperature(gpu.temp)].filter(Boolean).join(" · ")
+                                series: hasBusy ? history.busy || [] : activity.length ? activity : history.clock || []
+                                maxValue: hasBusy || activity.length ? 100 : Math.max(1, gpu.maxClock || 0, ...series)
+                                accent: monitor.violet
+                                actionLabel: qsTr("GPU details")
+                                onClicked: monitor.page = monitor.gpuPage
+                            }
                         }
                         Metric {
-                            readonly property var gpu: monitor.primaryGpu
-                            label: qsTr("GPU")
-                            value: !gpu ? "—" : gpu.busy !== null ? monitor.percent(gpu.busy)
-                                : gpu.clock !== null ? gpu.clock.toFixed(0) + " MHz" : "—"
-                            valueLabel: gpu && gpu.busy !== null ? qsTr("utilization") : ""
-                            subtitle: gpu ? [gpu.name, gpu.temp === null ? "" : monitor.temperature(gpu.temp)].filter(Boolean).join(" · ")
-                                : qsTr("Telemetry unavailable")
-                            readonly property var history: gpu ? monitor.graphicsTrends[gpu.id] || {} : {}
-                            series: gpu && gpu.busy === null ? history.clock || [] : history.busy || []
-                            maxValue: gpu && gpu.busy === null ? Math.max(1, gpu.maxClock || 0, ...series) : 100
-                            accent: monitor.violet
-                            actionLabel: qsTr("Graphics")
-                            onClicked: monitor.page = monitor.graphicsPage
+                            visible: monitor.hasBattery
+                            readonly property var live: monitor.batteryLive
+                            label: qsTr("Battery")
+                            value: monitor.percent(live.percentage)
+                            valueLabel: monitor.batteryStateText(live)
+                            subtitle: monitor.batteryProblem !== "" ? qsTr("Readings look frozen")
+                                : [live.watts === undefined || live.watts === null ? ""
+                                    : (live.onBattery ? qsTr("Drawing %1 W") : qsTr("%1 W")).arg(live.watts.toFixed(1)),
+                                   monitor.batteryTimeText(live)].filter(Boolean).join(" · ")
+                            fraction: live.percentage === undefined || live.percentage === null ? -1 : live.percentage / 100
+                            series: monitor.trends.batteryWatts || []
+                            maxValue: Math.max(10, ...series)
+                            accent: monitor.amber
+                            actionLabel: qsTr("Power")
+                            onClicked: monitor.page = monitor.powerPage
                         }
                         Metric {
                             label: qsTr("Disk activity")
@@ -682,35 +999,31 @@ ApplicationWindow {
                             secondaryAccent: monitor.blue
                             maxValue: Math.max(1, ...series, ...secondarySeries)
                             actionLabel: qsTr("Interfaces")
-                            onClicked: {
-                                monitor.page = monitor.storagePage
-                                Qt.callLater(() => storageScroll.scrollTo(networkHeading.y))
-                            }
+                            onClicked: monitor.page = monitor.networkPage
                         }
                         Metric {
                             readonly property var sensor: monitor.temperatures[0]
-                            label: qsTr("Peak temperature")
+                            label: qsTr("Hottest sensor")
                             value: sensor ? monitor.temperature(sensor.value) : "—"
-                            subtitle: sensor ? sensor.name : qsTr("No sensors reported")
+                            subtitle: [sensor ? sensor.name : qsTr("No sensors reported"), monitor.fanSummary]
+                                .filter(Boolean).join(" · ")
                             series: monitor.trends.temperature || []
                             maxValue: Math.max(100, ...series)
                             accent: monitor.amber
                             actionLabel: qsTr("Sensors")
-                            onClicked: {
-                                monitor.page = monitor.hardwarePage
-                                Qt.callLater(() => hardwareScroll.scrollTo(sensorHeading.y))
-                            }
+                            onClicked: monitor.page = monitor.sensorsPage
                         }
                     }
 
                     Caption {
-                        text: qsTr("Last 60 samples · secondary lines show disk writes and network sends")
+                        text: qsTr("Last 60 samples · second lines show disk writes and network sends · click a card for details")
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                     }
                 }
             }
 
+            // ── Processes ────────────────────────────────────────────────────────────
             Item {
                 ColumnLayout {
                     anchors.fill: parent
@@ -725,16 +1038,17 @@ ApplicationWindow {
                             onTextChanged: monitor.processQuery = text
                             Accessible.name: placeholderText
                         }
-                        Button {
-                            text: monitor.processHeatmap ? qsTr("Show table") : qsTr("Show heatmap")
-                            onClicked: {
-                                if (monitor.processHeatmap) {
+                        ViewSwitch {
+                            options: [{key: "heatmap", title: qsTr("Heatmap")}, {key: "list", title: qsTr("List")}]
+                            current: monitor.processHeatmap ? "heatmap" : "list"
+                            onPicked: key => {
+                                if (key === "list") {
                                     monitor.sortKey = monitor.heatmapMetric
                                     monitor.descending = true
                                 } else {
                                     monitor.heatmapMetric = monitor.sortKey === "rss" ? "rss" : "cpu"
                                 }
-                                monitor.processHeatmap = !monitor.processHeatmap
+                                monitor.processHeatmap = key === "heatmap"
                             }
                         }
                         Caption {
@@ -958,162 +1272,7 @@ ApplicationWindow {
                 }
             }
 
-            PageScroll {
-                id: storageScroll
-                ColumnLayout {
-                    width: parent.width
-                    spacing: 8
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Heading { Layout.fillWidth: true; text: qsTr("Mounted filesystems") }
-                        Button { text: qsTr("Disk map"); onClicked: monitor.page = monitor.diskMapPage }
-                    }
-                    Caption { visible: !(monitor.snapshot.mounts || []).length; text: qsTr("No local filesystems reported") }
-                    Repeater {
-                        model: monitor.snapshot.mounts || []
-                        Detail {
-                            required property var modelData
-                            label: modelData.name
-                            value: qsTr("%1 available").arg(monitor.amount(modelData.available))
-                            note: qsTr("%1 · %2 · %3 used of %4").arg(modelData.device).arg(modelData.kind)
-                                .arg(monitor.amount(modelData.used)).arg(monitor.amount(modelData.total))
-                            fraction: modelData.used / modelData.total
-                        }
-                    }
-
-                    Heading { Layout.topMargin: 10; text: qsTr("Block devices") }
-                    Caption { visible: !monitor.diskRows.length; text: qsTr("No block devices reported") }
-                    Repeater {
-                        model: monitor.diskRows
-                        Detail {
-                            required property var modelData
-                            label: modelData.name
-                            value: qsTr("Read %1   Write %2").arg(monitor.rate(modelData.down)).arg(monitor.rate(modelData.up))
-                            readonly property var info: (monitor.snapshot.diskInfo || {})[modelData.name] || {}
-                            note: [info.model || "", info.capacity > 0 ? monitor.amount(info.capacity) : "",
-                                modelData.busy === null ? "" : qsTr("%1 active").arg(monitor.percent(modelData.busy)),
-                                qsTr("Since boot: %1 read, %2 written")
-                                    .arg(monitor.amount(modelData.received)).arg(monitor.amount(modelData.sent))
-                            ].filter(Boolean).join("  ·  ")
-                            fraction: modelData.busy === null ? -1 : modelData.busy / 100
-                        }
-                    }
-
-                    Heading { id: networkHeading; Layout.topMargin: 10; text: qsTr("Network interfaces") }
-                    Caption { visible: !monitor.networkRows.length; text: qsTr("No non-loopback interfaces reported") }
-                    Repeater {
-                        model: monitor.networkRows
-                        Detail {
-                            required property var modelData
-                            label: modelData.name
-                            value: qsTr("↓ %1   ↑ %2").arg(monitor.rate(modelData.down)).arg(monitor.rate(modelData.up))
-                            readonly property var info: (monitor.snapshot.networkInfo || {})[modelData.name] || {}
-                            note: [info.state || "", info.speed > 0 ? info.speed + " Mbit/s" : "",
-                                qsTr("Interface totals: %1 received, %2 sent")
-                                    .arg(monitor.amount(modelData.received)).arg(monitor.amount(modelData.sent))
-                            ].filter(Boolean).join("  ·  ")
-                        }
-                    }
-                }
-            }
-
-            PageScroll {
-                id: hardwareScroll
-                ColumnLayout {
-                    width: parent.width
-                    spacing: 8
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Heading { Layout.fillWidth: true; text: qsTr("Hardware") }
-                        Button {
-                            visible: monitor.hasBattery
-                            text: qsTr("Battery and power")
-                            onClicked: monitor.page = monitor.powerPage
-                        }
-                        Button {
-                            visible: monitor.graphics.length > 0
-                            text: qsTr("Graphics adapters")
-                            onClicked: monitor.page = monitor.graphicsPage
-                        }
-                    }
-
-                    Heading {
-                        id: fanHeading
-                        visible: monitor.readableFans.length > 0
-                        Layout.topMargin: 10
-                        text: qsTr("Fan speeds")
-                    }
-                    Repeater {
-                        model: monitor.readableFans
-                        Detail {
-                            required property var modelData
-                            label: monitor.fanLabel(modelData)
-                            value: monitor.fanSpeed(modelData)
-                            note: modelData.name.split(" · ")[0]
-                        }
-                    }
-
-                    UnavailableFans {}
-
-                    Heading { Layout.topMargin: 10; text: qsTr("Power") }
-                    Caption {
-                        visible: !(monitor.snapshot.power || []).length && !monitor.snapshot.profile
-                        text: qsTr("No power sensors reported")
-                    }
-                    Repeater {
-                        model: monitor.snapshot.power || []
-                        Detail {
-                            required property var modelData
-                            label: modelData.name
-                            value: modelData.value.toFixed(2) + " W"
-                        }
-                    }
-                    Detail {
-                        visible: Boolean(monitor.snapshot.profile)
-                        label: qsTr("Platform profile")
-                        value: monitor.snapshot.profile || ""
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        id: sensorHeading
-                        Layout.topMargin: 10
-                        Heading { Layout.fillWidth: true; text: qsTr("Temperatures") }
-                        Caption { text: qsTr("%1 of %2 sensors").arg(monitor.filteredTemperatures.length).arg(monitor.temperatures.length) }
-                        TextField {
-                            Layout.preferredWidth: 215
-                            Accessible.name: qsTr("Filter temperature sensors")
-                            placeholderText: qsTr("Filter sensors")
-                            onTextChanged: monitor.sensorQuery = text
-                        }
-                    }
-                    Caption {
-                        visible: !monitor.filteredTemperatures.length
-                        text: monitor.temperatures.length ? qsTr("No matching sensors") : qsTr("No temperature sensors reported")
-                    }
-                    GridLayout {
-                        Layout.fillWidth: true
-                        columns: 2
-                        columnSpacing: 8
-                        rowSpacing: 8
-                        Repeater {
-                            model: monitor.filteredTemperatures
-                            Detail {
-                                required property var modelData
-                                label: modelData.name
-                                value: monitor.temperature(modelData.value)
-                                valueColor: monitor.temperatureColor(modelData)
-                                note: modelData.limit > 0 ? qsTr("Hardware limit %1").arg(monitor.temperature(modelData.limit))
-                                    : qsTr("Limit unavailable")
-                            }
-                        }
-                    }
-
-
-                }
-            }
+            // ── CPU & Memory ─────────────────────────────────────────────────────────
             PageScroll {
                 ColumnLayout {
                     width: parent.width
@@ -1121,61 +1280,559 @@ ApplicationWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Heading { Layout.fillWidth: true; text: qsTr("CPU activity") }
-                        Button { text: qsTr("Top CPU processes"); onClicked: monitor.openProcesses("cpu", false) }
+                        Heading { Layout.fillWidth: true; text: qsTr("CPU") }
+                        ViewSwitch {
+                            options: [{key: "graphs", title: qsTr("Graphs")}, {key: "bars", title: qsTr("Bars")}]
+                            current: monitor.coreView
+                            onPicked: key => monitor.setOption("coreView", key)
+                        }
+                        Button { text: qsTr("Top CPU processes"); onClicked: monitor.openProcesses("cpu", monitor.processView === "heatmap") }
                     }
 
-                    Heading { text: qsTr("Per-core activity") }
+                    ChartBox {
+                        label: qsTr("All cores")
+                        value: monitor.percent(monitor.cpuLoads.cpu)
+                        note: monitor.busiestCore === null ? "" : qsTr("Busiest core %1 · load average %2")
+                            .arg(monitor.percent(monitor.busiestCore)).arg((monitor.snapshot.load || []).join(" / "))
+                        series: monitor.trends.cpu || []
+                        accent: monitor.accent
+                        chartHeight: 120
+                    }
 
                     GridLayout {
+                        visible: monitor.coreView === "graphs"
                         Layout.fillWidth: true
-                        columns: monitor.width >= 1000 ? 6 : 3
+                        columns: monitor.width >= 1000 ? 6 : monitor.width >= 760 ? 4 : 3
+                        uniformCellWidths: true
                         columnSpacing: 8
                         rowSpacing: 8
                         Repeater {
-                            model: Object.keys(monitor.snapshot.cores || {})
-                            Detail {
+                            model: monitor.coreNames
+                            ChartBox {
                                 required property string modelData
                                 readonly property var clock: monitor.snapshot.cores[modelData]
-                                readonly property var load: monitor.cpuLoads[modelData]
                                 label: qsTr("CPU %1").arg(modelData.slice(3))
-                                value: monitor.percent(load)
+                                value: monitor.percent(monitor.cpuLoads[modelData])
                                 note: clock === null ? "" : clock.toFixed(0) + " MHz"
-                                fraction: load === null || load === undefined ? -1 : load / 100
+                                series: monitor.coreTrends[modelData] || []
+                                accent: monitor.accent
+                                chartHeight: 46
                             }
                         }
                     }
 
-                    Heading { text: qsTr("Memory and system pressure") }
+                    Panel {
+                        visible: monitor.coreView === "bars"
+                        implicitHeight: coreBars.implicitHeight + 24
+                        ColumnBars {
+                            id: coreBars
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 12
+                            ink: monitor.ink
+                            muted: monitor.muted
+                            track: monitor.borderColor
+                            columns: monitor.coreNames.map(name => {
+                                const load = monitor.cpuLoads[name]
+                                const clock = monitor.snapshot.cores[name]
+                                return {label: name.slice(3), text: load === null || load === undefined ? "—" : load.toFixed(0) + "%",
+                                    fraction: (load || 0) / 100, color: monitor.loadColor((load || 0) / 100),
+                                    note: clock === null ? "" : (clock / 1000).toFixed(1) + "G"}
+                            })
+                        }
+                    }
+
+                    SectionTitle { text: qsTr("Memory") }
+
+                    Panel {
+                        implicitHeight: memoryBody.implicitHeight + 24
+                        ColumnLayout {
+                            id: memoryBody
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 12
+                            spacing: 8
+                            readonly property real totalBytes: monitor.mem.MemTotal || 1
+                            readonly property var parts: [
+                                {label: qsTr("Used by programs"), bytes: Math.max(0, monitor.memoryUsed - 0), color: monitor.blue},
+                                {label: qsTr("Cache"), bytes: monitor.memoryCache, color: monitor.violet},
+                                {label: qsTr("Free"), bytes: Math.max(0, (monitor.mem.MemTotal || 0) - monitor.memoryUsed - monitor.memoryCache), color: monitor.borderColor}
+                            ]
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Caption { text: qsTr("Memory use"); color: monitor.blue; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                                Label {
+                                    text: monitor.mem.MemTotal ? qsTr("%1 of %2").arg(monitor.amount(monitor.memoryUsed)).arg(monitor.amount(monitor.mem.MemTotal)) : "—"
+                                    color: monitor.ink; font.pixelSize: 15; font.weight: Font.DemiBold
+                                }
+                            }
+                            // Stacked bar: programs, cache, free.
+                            Row {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 16
+                                spacing: 0
+                                Repeater {
+                                    model: memoryBody.parts
+                                    Rectangle {
+                                        required property var modelData
+                                        required property int index
+                                        width: (memoryBody.width) * modelData.bytes / memoryBody.totalBytes
+                                        height: 16
+                                        color: modelData.color
+                                        radius: 3
+                                    }
+                                }
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 18
+                                Repeater {
+                                    model: memoryBody.parts
+                                    Row {
+                                        required property var modelData
+                                        spacing: 6
+                                        Rectangle { width: 10; height: 10; radius: 2; color: parent.modelData.color; anchors.verticalCenter: parent.verticalCenter }
+                                        Caption { text: parent.modelData.label + "  " + monitor.amount(parent.modelData.bytes) }
+                                    }
+                                }
+                            }
+                            Trend {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 90
+                                samples: monitor.trends.memory || []
+                                ink: monitor.blue
+                                gridColor: monitor.borderColor
+                                ceiling: 100
+                            }
+                        }
+                    }
 
                     GridLayout {
                         Layout.fillWidth: true
-                        columns: 2
+                        columns: monitor.tileColumns
+                        uniformCellWidths: true
                         columnSpacing: 12
-                        rowSpacing: 8
-
-                        Detail {
+                        rowSpacing: 12
+                        StatTile {
                             label: qsTr("Swap")
                             value: monitor.mem.SwapTotal ? monitor.amount(monitor.swapUsed) : qsTr("None")
-                            note: monitor.mem.SwapTotal ? qsTr("%1 total").arg(monitor.amount(monitor.mem.SwapTotal)) : ""
+                            note: monitor.mem.SwapTotal ? qsTr("of %1").arg(monitor.amount(monitor.mem.SwapTotal)) : ""
                             fraction: monitor.mem.SwapTotal ? monitor.swapUsed / monitor.mem.SwapTotal : -1
                         }
-                        Detail {
-                            label: qsTr("Available memory")
+                        StatTile {
+                            label: qsTr("Available")
                             value: monitor.amount(monitor.mem.MemAvailable)
-                            note: qsTr("Cache %1").arg(monitor.amount(monitor.mem.Cached))
+                            note: qsTr("for new programs")
                         }
-                        Detail {
+                        StatTile {
+                            label: qsTr("Shared")
+                            value: monitor.amount(monitor.mem.Shmem)
+                            note: qsTr("tmpfs and shared memory")
+                        }
+                        StatTile {
                             label: qsTr("Load average")
-                            value: (monitor.snapshot.load || []).join("  /  ")
+                            value: (monitor.snapshot.load || []).join("  ")
                             note: qsTr("1, 5 and 15 minutes")
                         }
-                        Detail {
-                            label: qsTr("Pressure stalls")
+                    }
+
+                    Panel {
+                        implicitHeight: pressureBody.implicitHeight + 24
+                        ColumnLayout {
+                            id: pressureBody
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 12
+                            spacing: 8
                             readonly property var pressure: monitor.snapshot.pressure || {}
-                            value: ""
-                            note: qsTr("CPU %1  ·  RAM %2  ·  I/O %3 over 10 s")
-                                .arg(monitor.percent(pressure.cpu)).arg(monitor.percent(pressure.memory)).arg(monitor.percent(pressure.io))
+                            Caption { text: qsTr("Time spent waiting (pressure stalls, last 10 s)"); font.weight: Font.DemiBold }
+                            Bars {
+                                Layout.fillWidth: true
+                                ink: monitor.ink
+                                muted: monitor.muted
+                                track: monitor.borderColor
+                                rows: [["CPU", pressureBody.pressure.cpu], [qsTr("Memory"), pressureBody.pressure.memory],
+                                       [qsTr("Disk I/O"), pressureBody.pressure.io]].map(([label, value]) => ({
+                                    label: label, fraction: (value || 0) / 100, text: monitor.percent(value),
+                                    color: monitor.loadColor((value || 0) / 25)}))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── GPU ──────────────────────────────────────────────────────────────────
+            PageScroll {
+                ColumnLayout {
+                    width: parent.width
+                    spacing: 14
+
+                    Heading { text: monitor.graphics.length > 1 ? qsTr("%1 GPUs").arg(monitor.graphics.length) : qsTr("GPU") }
+                    Caption {
+                        visible: !monitor.graphics.length
+                        text: qsTr("No GPUs reported")
+                    }
+                    Repeater {
+                        model: monitor.graphics
+                        Panel {
+                            id: adapter
+                            required property var modelData
+                            readonly property var gpu: modelData
+                            readonly property var history: monitor.graphicsTrends[gpu.id] || {}
+                            readonly property var residency: history.recent || gpu.residency || []
+                            readonly property bool residencyRecent: Boolean(history.recent)
+                            readonly property real residencyTotal: residency.reduce((sum, row) => sum + row[1], 0)
+                            readonly property var activity: history.active || []
+                            readonly property var readings: [
+                                {name: qsTr("Utilization"), value: monitor.percent(gpu.busy), show: gpu.busy !== null},
+                                {name: qsTr("Above idle clock"), value: activity.length ? monitor.percent(activity[activity.length - 1]) : "",
+                                    note: qsTr("estimate from clock time"), show: gpu.busy === null && activity.length > 0},
+                                {name: qsTr("Memory interface"), value: monitor.percent(gpu.memoryBusy), show: gpu.memoryBusy !== null},
+                                {name: qsTr("VRAM"), value: gpu.memory === null ? monitor.amount(gpu.total)
+                                    : qsTr("%1 of %2").arg(monitor.amount(gpu.memory)).arg(monitor.amount(gpu.total)),
+                                    fraction: gpu.memory !== null && gpu.total > 0 ? gpu.memory / gpu.total : -1,
+                                    show: gpu.total > 0 || gpu.memory !== null},
+                                {name: qsTr("Clock"), value: gpu.clock === null ? "" : gpu.clock.toFixed(0) + " MHz",
+                                    note: gpu.maxClock > 0 ? qsTr("max %1 MHz").arg(gpu.maxClock.toFixed(0)) : "",
+                                    fraction: gpu.clock !== null && gpu.maxClock > 0 ? gpu.clock / gpu.maxClock : -1, show: gpu.clock !== null},
+                                {name: qsTr("Clock steps"), value: gpu.clockSteps ? String(gpu.clockSteps) : "",
+                                    note: (gpu.residency || []).length ? qsTr("%1 – %2 MHz").arg(gpu.residency[0][0].toFixed(0))
+                                        .arg(gpu.residency[gpu.residency.length - 1][0].toFixed(0)) : "", show: Boolean(gpu.clockSteps)},
+                                {name: qsTr("Memory clock"), value: monitor.frequency(gpu.memoryClock), show: gpu.memoryClock !== null},
+                                {name: qsTr("Temperature"), value: monitor.temperature(gpu.temp), show: gpu.temp !== null},
+                                {name: qsTr("Hotspot"), value: monitor.temperature(gpu.hotspot), show: gpu.hotspot !== null},
+                                {name: qsTr("Memory temperature"), value: monitor.temperature(gpu.memoryTemp), show: gpu.memoryTemp !== null},
+                                {name: qsTr("Board power"), value: gpu.watts === null ? qsTr("%1 W limit").arg(gpu.powerLimit)
+                                    : gpu.watts.toFixed(1) + " W", note: gpu.watts !== null && gpu.powerLimit > 0
+                                    ? qsTr("limit %1 W").arg(gpu.powerLimit.toFixed(0)) : "",
+                                    show: gpu.watts !== null || gpu.powerLimit > 0},
+                                {name: qsTr("Fan"), value: gpu.fanRpm === null ? monitor.percent(gpu.fanPercent) : gpu.fanRpm.toFixed(0) + " RPM",
+                                    show: gpu.fanRpm !== null || gpu.fanPercent !== null},
+                                {name: qsTr("PCIe link"), value: [gpu.linkSpeed ||
+                                    (gpu.linkGeneration > 0 ? qsTr("Gen %1").arg(gpu.linkGeneration) : ""),
+                                    gpu.linkWidth > 0 ? "×" + gpu.linkWidth : ""].filter(Boolean).join(" "),
+                                    show: Boolean(gpu.linkSpeed) || gpu.linkGeneration > 0 || gpu.linkWidth > 0},
+                                {name: qsTr("Performance state"), value: gpu.performance || "", show: Boolean(gpu.performance)},
+                                {name: qsTr("Clock governor"), value: gpu.governor || "", show: Boolean(gpu.governor)},
+                                {name: qsTr("Driver"), value: [gpu.driver, gpu.driverVersion].filter(Boolean).join(" "), show: Boolean(gpu.driver)},
+                                {name: qsTr("Device"), value: gpu.pciId || gpu.address || gpu.id, note: gpu.pciId ? gpu.address : "",
+                                    show: Boolean(gpu.pciId || gpu.address || gpu.id)}
+                            ].filter(reading => reading.show)
+                            implicitHeight: adapterBody.implicitHeight + 28
+
+                            ColumnLayout {
+                                id: adapterBody
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.margins: 14
+                                spacing: 12
+                                Heading { text: adapter.gpu.name; Layout.fillWidth: true; elide: Text.ElideRight }
+
+                                GridLayout {
+                                    Layout.fillWidth: true
+                                    columns: monitor.width >= 740 ? 3 : 2
+                                    uniformCellWidths: true
+                                    columnSpacing: 10
+                                    rowSpacing: 10
+                                    ChartBox {
+                                        readonly property bool hasBusy: adapter.gpu.busy !== null
+                                        visible: hasBusy || adapter.activity.length > 0
+                                        label: hasBusy ? qsTr("Utilization") : qsTr("Time above idle clock")
+                                        value: hasBusy ? monitor.percent(adapter.gpu.busy)
+                                            : adapter.activity.length ? monitor.percent(adapter.activity[adapter.activity.length - 1]) : "—"
+                                        series: hasBusy ? adapter.history.busy || [] : adapter.activity
+                                        accent: monitor.violet
+                                        note: hasBusy ? "" : qsTr("This driver doesn't report utilization")
+                                    }
+                                    ChartBox {
+                                        visible: adapter.gpu.clock !== null
+                                        label: qsTr("Clock")
+                                        value: adapter.gpu.clock === null ? "—" : adapter.gpu.clock.toFixed(0) + " MHz"
+                                        series: adapter.history.clock || []
+                                        maxValue: Math.max(1, adapter.gpu.maxClock || 0, ...series)
+                                        accent: monitor.blue
+                                        note: adapter.gpu.maxClock > 0 ? qsTr("Scale to %1 MHz").arg(adapter.gpu.maxClock.toFixed(0)) : ""
+                                    }
+                                    ChartBox {
+                                        visible: adapter.gpu.temp !== null
+                                        label: qsTr("Temperature")
+                                        value: monitor.temperature(adapter.gpu.temp)
+                                        series: adapter.history.temp || []
+                                        maxValue: Math.max(100, ...series)
+                                        accent: monitor.amber
+                                        note: adapter.gpu.hotspot !== null ? qsTr("Hotspot %1").arg(monitor.temperature(adapter.gpu.hotspot)) : ""
+                                    }
+                                }
+
+                                Panel {
+                                    visible: adapter.residencyTotal > 0
+                                    color: monitor.alternateSurface
+                                    implicitHeight: residencyBody.implicitHeight + 24
+                                    ColumnLayout {
+                                        id: residencyBody
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 12
+                                        spacing: 8
+                                        Caption {
+                                            text: adapter.residencyRecent ? qsTr("Time at each clock · since the last sample")
+                                                : qsTr("Time at each clock · since boot")
+                                            font.weight: Font.DemiBold
+                                        }
+                                        Bars {
+                                            Layout.fillWidth: true
+                                            ink: monitor.ink
+                                            muted: monitor.muted
+                                            track: monitor.borderColor
+                                            barColor: monitor.violet
+                                            labelWidth: 90
+                                            valueWidth: 60
+                                            barHeight: 8
+                                            rows: adapter.residency.slice().reverse().map(row => ({
+                                                label: row[0].toFixed(0) + " MHz",
+                                                fraction: row[1] / adapter.residencyTotal,
+                                                text: monitor.percent(100 * row[1] / adapter.residencyTotal)}))
+                                        }
+                                    }
+                                }
+
+                                GridLayout {
+                                    Layout.fillWidth: true
+                                    columns: monitor.tileColumns
+                                    uniformCellWidths: true
+                                    columnSpacing: 10
+                                    rowSpacing: 10
+                                    Repeater {
+                                        model: adapter.readings
+                                        StatTile {
+                                            required property var modelData
+                                            color: monitor.alternateSurface
+                                            label: modelData.name
+                                            value: modelData.value || ""
+                                            note: modelData.note || ""
+                                            fraction: modelData.fraction === undefined ? -1 : modelData.fraction
+                                        }
+                                    }
+                                }
+                                Caption {
+                                    visible: !adapter.readings.length
+                                    text: qsTr("This driver exposes the adapter's identity only")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Power ────────────────────────────────────────────────────────────────
+            PageScroll {
+                ColumnLayout {
+                    width: parent.width
+                    spacing: 12
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Heading { Layout.fillWidth: true; text: qsTr("Battery and power") }
+                        ComboBox {
+                            Accessible.name: qsTr("Battery history window")
+                            model: [qsTr("Last hour"), qsTr("Last 4 hours"), qsTr("Last 24 hours")]
+                            currentIndex: Math.max(0, [1, 4, 24].indexOf(monitor.batteryHours))
+                            onActivated: index => monitor.batteryHours = [1, 4, 24][index]
+                        }
+                    }
+
+                    Caption {
+                        visible: monitor.batteryLive.percentage === undefined
+                        text: qsTr("Waiting for battery readings…")
+                    }
+
+                    Panel {
+                        visible: monitor.batteryLive.percentage !== undefined
+                        implicitHeight: gaugeBody.implicitHeight + 28
+                        ColumnLayout {
+                            id: gaugeBody
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 14
+                            spacing: 8
+                            readonly property var live: monitor.batteryLive
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 14
+                                Heading { text: monitor.percent(gaugeBody.live.percentage); font.pixelSize: 30 }
+                                ColumnLayout {
+                                    spacing: 0
+                                    Layout.fillWidth: true
+                                    Label {
+                                        text: [monitor.batteryStateText(gaugeBody.live), monitor.batteryTimeText(gaugeBody.live)]
+                                            .filter(Boolean).join(" · ")
+                                        color: monitor.ink; font.pixelSize: 15; textFormat: Text.PlainText
+                                    }
+                                    Caption { text: monitor.batteryStats.profile ? qsTr("Power profile: %1").arg(monitor.batteryStats.profile) : "" }
+                                }
+                                ColumnLayout {
+                                    spacing: 0
+                                    Label {
+                                        Layout.alignment: Qt.AlignRight
+                                        text: gaugeBody.live.watts === undefined || gaugeBody.live.watts === null ? "—" : gaugeBody.live.watts.toFixed(1) + " W"
+                                        color: monitor.amber; font.pixelSize: 24; font.weight: Font.DemiBold; textFormat: Text.PlainText
+                                    }
+                                    Caption {
+                                        Layout.alignment: Qt.AlignRight
+                                        text: gaugeBody.live.onBattery ? qsTr("power draw") : qsTr("charging rate")
+                                    }
+                                }
+                            }
+                            Meter {
+                                Layout.fillWidth: true
+                                implicitHeight: 12
+                                radius: 6
+                                fraction: (gaugeBody.live.percentage || 0) / 100
+                                fillColor: (gaugeBody.live.percentage || 0) < 15 ? monitor.heatRed : (gaugeBody.live.percentage || 0) < 30 ? monitor.heatYellow : monitor.mint
+                            }
+                        }
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: monitor.width >= 1000 ? 3 : 2
+                        uniformCellWidths: true
+                        columnSpacing: 10
+                        rowSpacing: 10
+                        ChartBox {
+                            label: qsTr("Power draw · live")
+                            value: monitor.batteryLive.watts === undefined || monitor.batteryLive.watts === null ? "—"
+                                : monitor.batteryLive.watts.toFixed(1) + " W"
+                            series: monitor.trends.batteryWatts || []
+                            maxValue: Math.max(10, ...series)
+                            accent: monitor.amber
+                            note: qsTr("Last 60 samples")
+                        }
+                        Repeater {
+                            model: [
+                                {label: qsTr("Charge history"), readings: monitor.batteryStats.charge || [], peak: 100,
+                                    color: monitor.mint, unit: "%"},
+                                {label: qsTr("Power history"), readings: monitor.batteryStats.rate || [], peak: 10,
+                                    color: monitor.blue, unit: " W"}
+                            ]
+                            ChartBox {
+                                required property var modelData
+                                readonly property var points: modelData.readings
+                                label: modelData.label
+                                value: points.length ? points[points.length - 1][1].toFixed(modelData.unit === "%" ? 0 : 1) + modelData.unit : "—"
+                                series: points.map(row => row[1])
+                                positions: points.map(row => 1 + (row[0] - Math.floor(Date.now() / 1000)) / (monitor.batteryHours * 3600))
+                                maxValue: Math.max(modelData.peak, ...series)
+                                accent: modelData.color
+                                note: points.length ? qsTr("From UPower · %1").arg([qsTr("last hour"), qsTr("last 4 hours"), qsTr("last 24 hours")][
+                                    Math.max(0, [1, 4, 24].indexOf(monitor.batteryHours))]) : qsTr("No history yet")
+                            }
+                        }
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: monitor.tileColumns
+                        uniformCellWidths: true
+                        columnSpacing: 10
+                        rowSpacing: 10
+                        Repeater {
+                            model: monitor.batteryDetails
+                            StatTile {
+                                required property var modelData
+                                label: modelData.label
+                                value: modelData.value
+                                note: modelData.note || ""
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Storage ──────────────────────────────────────────────────────────────
+            PageScroll {
+                id: storageScroll
+                ColumnLayout {
+                    width: parent.width
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Heading { Layout.fillWidth: true; text: qsTr("Filesystems") }
+                        Button { text: qsTr("Disk map"); onClicked: monitor.page = monitor.diskMapPage }
+                    }
+                    Caption { visible: !(monitor.snapshot.mounts || []).length; text: qsTr("Reading filesystems…") }
+                    Panel {
+                        visible: (monitor.snapshot.mounts || []).length > 0
+                        implicitHeight: mountBars.implicitHeight + 24
+                        Bars {
+                            id: mountBars
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 12
+                            ink: monitor.ink
+                            muted: monitor.muted
+                            track: monitor.borderColor
+                            labelWidth: 170
+                            valueWidth: 200
+                            barHeight: 12
+                            rows: (monitor.snapshot.mounts || []).map(mount => ({
+                                label: mount.name, fraction: mount.used / mount.total,
+                                color: monitor.loadColor(mount.used / mount.total),
+                                text: qsTr("%1 free of %2").arg(monitor.amount(mount.available)).arg(monitor.amount(mount.total))}))
+                        }
+                    }
+
+                    SectionTitle { text: qsTr("Disks") }
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: monitor.width >= 900 ? 2 : 1
+                        uniformCellWidths: true
+                        columnSpacing: 10
+                        rowSpacing: 10
+                        Repeater {
+                            model: monitor.physicalDisks
+                            ChartBox {
+                                required property var modelData
+                                readonly property var info: (monitor.snapshot.diskInfo || {})[modelData.name] || {}
+                                readonly property var history: monitor.diskTrends[modelData.name] || {}
+                                label: [modelData.name, info.model || "", info.capacity > 0 ? monitor.amount(info.capacity) : ""].filter(Boolean).join(" · ")
+                                value: qsTr("R %1  W %2").arg(monitor.rate(modelData.down)).arg(monitor.rate(modelData.up))
+                                series: history.down || []
+                                secondarySeries: history.up || []
+                                secondaryAccent: monitor.violet
+                                maxValue: Math.max(1, ...series, ...secondarySeries)
+                                accent: monitor.blue
+                                note: [modelData.busy === null ? "" : qsTr("%1 busy").arg(monitor.percent(modelData.busy)),
+                                    qsTr("since boot: %1 read, %2 written").arg(monitor.amount(modelData.received)).arg(monitor.amount(modelData.sent))
+                                ].filter(Boolean).join(" · ")
+                            }
+                        }
+                    }
+
+                    SectionTitle { visible: monitor.otherDisks.length > 0; text: qsTr("Partitions and virtual devices") }
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: monitor.tileColumns
+                        uniformCellWidths: true
+                        columnSpacing: 10
+                        rowSpacing: 10
+                        Repeater {
+                            model: monitor.otherDisks
+                            StatTile {
+                                required property var modelData
+                                readonly property var info: (monitor.snapshot.diskInfo || {})[modelData.name] || {}
+                                label: [modelData.name, info.model || ""].filter(Boolean).join(" · ")
+                                value: qsTr("R %1  W %2").arg(monitor.rate(modelData.down)).arg(monitor.rate(modelData.up))
+                                note: info.capacity > 0 ? monitor.amount(info.capacity) : ""
+                            }
                         }
                     }
                 }
@@ -1195,178 +1852,161 @@ ApplicationWindow {
                 onScanRequested: path => monitor.scanDirectory(path)
             }
 
+            // ── Network ──────────────────────────────────────────────────────────────
             PageScroll {
                 ColumnLayout {
                     width: parent.width
-                    spacing: 12
+                    spacing: 10
 
-                    Heading { text: qsTr("Graphics adapters") }
-                    Caption {
-                        visible: !monitor.graphics.length
-                        text: qsTr("No graphics adapters reported")
-                    }
-                    Repeater {
-                        model: monitor.graphics
-                        Panel {
-                            id: adapter
-                            required property var modelData
-                            readonly property var gpu: modelData
-                            readonly property var history: monitor.graphicsTrends[gpu.id] || {}
-                            readonly property var readings: [
-                                {name: qsTr("GPU utilization"), value: monitor.percent(gpu.busy), show: gpu.busy !== null},
-                                {name: qsTr("Memory interface"), value: monitor.percent(gpu.memoryBusy), show: gpu.memoryBusy !== null},
-                                {name: qsTr("VRAM"), value: gpu.memory === null ? monitor.amount(gpu.total)
-                                    : qsTr("%1 of %2").arg(monitor.amount(gpu.memory)).arg(monitor.amount(gpu.total)),
-                                    show: gpu.total > 0 || gpu.memory !== null},
-                                {name: qsTr("Graphics clock"), value: monitor.frequency(gpu.clock, gpu.maxClock), show: gpu.clock !== null},
-                                {name: qsTr("Memory clock"), value: monitor.frequency(gpu.memoryClock), show: gpu.memoryClock !== null},
-                                {name: qsTr("GPU temperature"), value: monitor.temperature(gpu.temp), show: gpu.temp !== null},
-                                {name: qsTr("Hotspot"), value: monitor.temperature(gpu.hotspot), show: gpu.hotspot !== null},
-                                {name: qsTr("Memory temperature"), value: monitor.temperature(gpu.memoryTemp), show: gpu.memoryTemp !== null},
-                                {name: qsTr("Board power"), value: gpu.watts === null ? qsTr("%1 W limit").arg(gpu.powerLimit)
-                                    : gpu.watts.toFixed(1) + " W" + (gpu.powerLimit > 0 ? " / " + gpu.powerLimit.toFixed(0) + " W" : ""),
-                                    show: gpu.watts !== null || gpu.powerLimit > 0},
-                                {name: qsTr("Fan"), value: gpu.fanRpm === null ? monitor.percent(gpu.fanPercent) : gpu.fanRpm.toFixed(0) + " RPM",
-                                    show: gpu.fanRpm !== null || gpu.fanPercent !== null},
-                                {name: qsTr("PCIe link"), value: [gpu.linkSpeed ||
-                                    (gpu.linkGeneration > 0 ? qsTr("Gen %1").arg(gpu.linkGeneration) : ""),
-                                    gpu.linkWidth > 0 ? "×" + gpu.linkWidth : ""].filter(Boolean).join(" "),
-                                    show: Boolean(gpu.linkSpeed) || gpu.linkGeneration > 0 || gpu.linkWidth > 0},
-                                {name: qsTr("Performance state"), value: gpu.performance || gpu.governor, show: Boolean(gpu.performance || gpu.governor)}
-                            ].filter(reading => reading.show)
-                            implicitHeight: adapterBody.implicitHeight + 28
-
-                            ColumnLayout {
-                                id: adapterBody
-                                anchors.top: parent.top
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.margins: 14
-                                spacing: 8
-                                Heading { text: adapter.gpu.name; Layout.fillWidth: true; elide: Text.ElideRight }
-                                Caption {
-                                    Layout.fillWidth: true
-                                    wrapMode: Text.Wrap
-                                    text: [adapter.gpu.driver, adapter.gpu.driverVersion, adapter.gpu.address, adapter.gpu.pciId]
-                                        .filter(Boolean).join("  ·  ")
-                                }
-                                Caption {
-                                    visible: adapter.gpu.busy === null && adapter.gpu.clock !== null
-                                    text: qsTr("Clock history · utilization unavailable")
-                                }
-                                Trend {
-                                    visible: (adapter.history[adapter.gpu.busy === null ? "clock" : "busy"] || []).length > 0
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 100
-                                    samples: adapter.history[adapter.gpu.busy === null ? "clock" : "busy"] || []
-                                    ceiling: adapter.gpu.busy === null ? Math.max(1, adapter.gpu.maxClock || 0, ...samples) : 100
-                                    ink: monitor.violet
-                                    gridColor: monitor.borderColor
-                                }
-                                GridLayout {
-                                    Layout.fillWidth: true
-                                    columns: monitor.width >= 940 ? 3 : 2
-                                    uniformCellWidths: true
-                                    columnSpacing: 14
-                                    rowSpacing: 10
-                                    Repeater {
-                                        model: adapter.readings
-                                        ColumnLayout {
-                                            required property var modelData
-                                            Layout.fillWidth: true
-                                            Layout.preferredWidth: 1
-                                            spacing: 2
-                                            Caption { text: modelData.name }
-                                            Heading { text: modelData.value || ""; font.pixelSize: 16 }
-                                        }
-                                    }
-                                }
-                                Caption {
-                                    visible: !adapter.readings.length
-                                    text: qsTr("This driver exposes adapter identity only")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            PageScroll {
-                ColumnLayout {
-                    width: parent.width
-                    spacing: 12
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Heading { Layout.fillWidth: true; text: qsTr("Battery and power") }
-                        ComboBox {
-                            Accessible.name: qsTr("Battery history window")
-                            model: [qsTr("Last hour"), qsTr("Last 4 hours"), qsTr("Last 24 hours")]
-                            onActivated: index => monitor.batteryHours = [1, 4, 24][index]
-                        }
-                    }
-
-                    Caption {
-                        visible: monitor.battery.percentage === undefined
-                        text: qsTr("Waiting for battery readings…")
-                    }
-
-                    Detail {
-                        visible: monitor.battery.percentage !== undefined
-                        label: monitor.battery.state || qsTr("Battery")
-                        value: monitor.percent(monitor.battery.percentage)
-                        fraction: monitor.battery.percentage === undefined || monitor.battery.percentage === null
-                            ? -1 : monitor.battery.percentage / 100
-                        note: [monitor.battery.name, monitor.batterySummary].filter(Boolean).join("  ·  ")
-                    }
-
+                    Heading { text: qsTr("Network interfaces") }
+                    Caption { visible: !monitor.networkRows.length; text: qsTr("No network interfaces reported") }
                     GridLayout {
                         Layout.fillWidth: true
-                        columns: 2
+                        columns: monitor.width >= 900 ? 2 : 1
+                        uniformCellWidths: true
                         columnSpacing: 10
                         rowSpacing: 10
                         Repeater {
-                            model: [
-                                {label: qsTr("Charge history (%)"), readings: monitor.batteryStats.charge || [], peak: 100, color: monitor.mint},
-                                {label: qsTr("Power history (W)"), readings: monitor.batteryStats.rate || [], peak: 1, color: monitor.blue}
-                            ]
-                            Panel {
-                                id: batteryChart
+                            // Busiest first, then by name.
+                            model: monitor.networkRows.slice().sort((a, b) =>
+                                (b.received + b.sent) - (a.received + a.sent) || a.name.localeCompare(b.name))
+                            ChartBox {
                                 required property var modelData
-                                visible: modelData.readings.length > 0
-                                Layout.preferredWidth: 1
-                                implicitHeight: 158
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: 12
-                                    Caption { text: batteryChart.modelData.label }
-                                    Trend {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        samples: batteryChart.modelData.readings.map(row => row[1])
-                                        positions: batteryChart.modelData.readings.map(row => 1
-                                            + (row[0] - Math.floor(Date.now() / 1000)) / (monitor.batteryHours * 3600))
-                                        ceiling: Math.max(batteryChart.modelData.peak, ...samples)
-                                        ink: batteryChart.modelData.color
-                                        gridColor: monitor.borderColor
-                                    }
-                                }
+                                readonly property var info: (monitor.snapshot.networkInfo || {})[modelData.name] || {}
+                                readonly property var history: monitor.netTrends[modelData.name] || {}
+                                label: [modelData.name, info.state || "", info.speed > 0 ? info.speed + " Mbit/s" : ""].filter(Boolean).join(" · ")
+                                value: qsTr("↓ %1  ↑ %2").arg(monitor.rate(modelData.down)).arg(monitor.rate(modelData.up))
+                                series: history.down || []
+                                secondarySeries: history.up || []
+                                secondaryAccent: monitor.blue
+                                maxValue: Math.max(1, ...series, ...secondarySeries)
+                                accent: monitor.mint
+                                chartHeight: 80
+                                note: qsTr("Totals: %1 received, %2 sent").arg(monitor.amount(modelData.received)).arg(monitor.amount(modelData.sent))
                             }
                         }
+                    }
+                    Caption { text: qsTr("Green: receive · blue: send") }
+                }
+            }
 
+            // ── Sensors ──────────────────────────────────────────────────────────────
+            PageScroll {
+                id: sensorsScroll
+                ColumnLayout {
+                    width: parent.width
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Heading { Layout.fillWidth: true; text: qsTr("Temperatures") }
+                        Caption { text: qsTr("%1 of %2").arg(monitor.filteredTemperatures.length).arg(monitor.temperatures.length) }
+                        TextField {
+                            Layout.preferredWidth: 190
+                            Accessible.name: qsTr("Filter temperature sensors")
+                            placeholderText: qsTr("Filter sensors")
+                            onTextChanged: monitor.sensorQuery = text
+                        }
+                        ViewSwitch {
+                            options: [{key: "bars", title: qsTr("Bars")}, {key: "list", title: qsTr("List")}]
+                            current: monitor.sensorView
+                            onPicked: key => monitor.setOption("sensorView", key)
+                        }
+                    }
+                    Caption {
+                        visible: !monitor.filteredTemperatures.length
+                        text: monitor.temperatures.length ? qsTr("No matching sensors") : qsTr("No temperature sensors reported")
+                    }
+                    Panel {
+                        visible: monitor.sensorView === "bars" && monitor.filteredTemperatures.length > 0
+                        implicitHeight: temperatureBars.implicitHeight + 24
+                        Bars {
+                            id: temperatureBars
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 12
+                            ink: monitor.ink
+                            muted: monitor.muted
+                            track: monitor.borderColor
+                            labelWidth: 170
+                            valueWidth: 140
+                            // Bars fill toward the sensor's limit, or 110 °C where it doesn't report one.
+                            rows: monitor.filteredTemperatures.map(sensor => ({
+                                label: sensor.name,
+                                fraction: sensor.value / (sensor.limit > 0 ? sensor.limit : 110),
+                                color: sensor.limit > 0 ? monitor.temperatureColor(sensor) : monitor.blue,
+                                text: monitor.temperature(sensor.value) + (sensor.limit > 0 ? " / " + sensor.limit.toFixed(0) + "°" : "")}))
+                        }
+                    }
+                    GridLayout {
+                        visible: monitor.sensorView === "list"
+                        Layout.fillWidth: true
+                        columns: monitor.tileColumns
+                        uniformCellWidths: true
+                        columnSpacing: 10
+                        rowSpacing: 10
                         Repeater {
-                            model: monitor.batteryDetails
-                            Detail {
+                            model: monitor.filteredTemperatures
+                            StatTile {
+                                required property var modelData
+                                label: modelData.name
+                                value: monitor.temperature(modelData.value)
+                                valueColor: monitor.temperatureColor(modelData)
+                                note: modelData.limit > 0 ? qsTr("limit %1").arg(monitor.temperature(modelData.limit)) : qsTr("no limit reported")
+                            }
+                        }
+                    }
+                    Caption {
+                        text: qsTr("Bars fill toward each sensor's hardware limit (110 °C where none is reported). Green: >10 °C to spare, yellow: within 10 °C, red: at the limit.")
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                    }
+
+                    SectionTitle { id: fanHeading; visible: monitor.fans.length > 0; text: qsTr("Fans") }
+                    GridLayout {
+                        visible: monitor.readableFans.length > 0
+                        Layout.fillWidth: true
+                        columns: monitor.tileColumns
+                        uniformCellWidths: true
+                        columnSpacing: 10
+                        rowSpacing: 10
+                        Repeater {
+                            model: monitor.readableFans
+                            StatTile {
+                                required property var modelData
+                                label: monitor.fanLabel(modelData)
+                                value: monitor.fanSpeed(modelData)
+                                note: modelData.name.split(" · ")[0]
+                            }
+                        }
+                    }
+                    UnavailableFans {}
+
+                    SectionTitle { visible: monitor.powerSensors.length > 0 || Boolean(monitor.snapshot.profile); text: qsTr("Power sensors") }
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: monitor.tileColumns
+                        uniformCellWidths: true
+                        columnSpacing: 10
+                        rowSpacing: 10
+                        Repeater {
+                            model: monitor.powerSensors
+                            StatTile {
                                 required property var modelData
                                 label: modelData.label
                                 value: modelData.value
-                                note: modelData.note || ""
+                                note: modelData.note
                             }
+                        }
+                        StatTile {
+                            visible: Boolean(monitor.snapshot.profile)
+                            label: qsTr("Platform profile")
+                            value: monitor.snapshot.profile || ""
                         }
                     }
                 }
             }
-
         }
 
         RowLayout {

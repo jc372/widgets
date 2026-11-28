@@ -101,6 +101,20 @@ As of: 2026-11-27
   request pending and freeze the widget. The Power data reports a battery problem when a power-supply read
   times out or the battery claims under 0.5 W while discharging (the Zenbook's `qcom_battmgr` froze at 0.037 W on
   2026-11-28); the dashboard shows it in the warning line. Off by default in the installer.
+- **System Monitor 1.3.0** (2026-11-28): tabs reordered to Overview, Processes, CPU & Memory, GPU, Power, Storage,
+  Disk Map, Network, Sensors (Network split out of Storage; Hardware renamed Sensors; Power hidden without a battery).
+  Overview is graph cards for CPU, memory, each GPU, battery (live draw charted every sample from sysfs), disk,
+  network and the hottest sensor, plus uptime/load/processes/swap tiles. GPU page: a section per GPU with separate
+  utilization (or "time above idle clock", estimated from devfreq `trans_stat` where the driver reports no
+  utilization), clock and temperature charts, a time-at-each-clock bar chart, and every reading in its own box.
+  More graphs: per-core charts or bars, memory composition bar, pressure bars, per-disk and per-interface charts,
+  filesystem and temperature bars. View options (open-on tab, processes heatmap/list, cores graphs/bars,
+  temperatures bars/list, interval) are saved in the widget config, set from a View menu or Configure….
+  The battery model (this firmware reports `340758`) moved from beside the wattage into the details as "Battery
+  model"; the signed hwmon battery power channel shows as a positive draw with its direction.
+  Verified: every page rendered offscreen with real samples at 1120 and 700 px, two GPUs (the second synthetic,
+  NVIDIA-shaped) laid out without overlap, `check.sh` ok, Plasma reload with no widget errors. Not checked: the
+  dashboard inside Plasma's own style (the offscreen renders use Material), and a real second GPU.
 
 ## Tested on
 

@@ -240,6 +240,16 @@ def clock_state(path):
     return float(match[1]) if match else None
 
 
+def clock_residency(devfreq):
+    """Milliseconds spent at each clock since boot, from devfreq's trans_stat: [[MHz, ms], ...]."""
+    rows = []
+    for line in read(devfreq / "trans_stat").splitlines():
+        match = re.match(r"^\*?\s*(\d+):.*?(\d+)\s*$", line)
+        if match:
+            rows.append([int(match[1]) / 1000000, int(match[2])])
+    return sorted(rows)
+
+
 def linux_gpu(node, device, adreno_temperatures):
     address = device.name
     driver = (device / "driver").resolve().name if (device / "driver").exists() else ""
@@ -249,6 +259,8 @@ def linux_gpu(node, device, adreno_temperatures):
     devfreq = next(iter(sorted(device.glob("devfreq/*"))), None)
     clock = numeric(devfreq / "cur_freq", 1000000) if devfreq else None
     max_clock = numeric(devfreq / "max_freq", 1000000) if devfreq else None
+    steps = len(read(devfreq / "available_frequencies").split()) if devfreq else 0
+    residency = clock_residency(devfreq) if devfreq else []
     busy = numeric(device / "gpu_busy_percent")
     if busy is None and devfreq:
         match = re.fullmatch(r"(\d+)%?", read(devfreq / "gpu_load"))
@@ -299,7 +311,8 @@ def linux_gpu(node, device, adreno_temperatures):
                       powerLimit=telemetry("power1_cap", 1000000), fanRpm=telemetry("fan1_input"),
                       linkSpeed=read(device / "current_link_speed"),
                       linkWidth=numeric(device / "current_link_width"), pciId=identity,
-                      governor=read(devfreq / "governor") if devfreq else "")
+                      governor=read(devfreq / "governor") if devfreq else "",
+                      clockSteps=steps or None, residency=residency)
 
 
 def graphics_devices(temperatures, include_nvidia):
@@ -546,8 +559,11 @@ def sample(details, quick, graphics):
     gpus = graphics_devices(raw_temperatures, graphics)
     model = re.search(r"^(?:model name|Hardware)\s*:\s*(.+)$", read(PROC / "cpuinfo"), re.M)
     profile = read(SYS / "firmware/acpi/platform_profile")
+    # The battery's live draw and charge from sysfs, every sample, so the dashboard can chart it.
+    now = battery_sysfs()
+    battery_now = {key: now.get(key) for key in ("percentage", "watts", "state", "onBattery", "seconds")} if now else {}
     return {
-        "profile": profile, "laptopBattery": bool(battery_supplies()),
+        "profile": profile, "laptopBattery": bool(battery_supplies()), "batteryNow": battery_now,
         "time": time.monotonic(), "ticksPerSecond": os.sysconf("SC_CLK_TCK"),
         "cpu": cpu, "cores": cores, "mem": mem, "net": net, "disks": disks,
         "physicalDisks": physical_disks, "diskInfo": disk_info, "networkInfo": network_info,

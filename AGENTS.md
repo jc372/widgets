@@ -100,6 +100,9 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
 | Widget config `showPercentage`, `showRate` (power) | true, true | what the panel label shows |
 | Widget config `autoSwitch` (power) | true | off if Plasma's Energy Saving settings should set profiles on plug/unplug |
 | Widget config `historyHours`, `graph` (power) | 1, `rate` | graph window and kind; set from the popup |
+| Widget config `startPage` (monitor) | `overview` | the tab the dashboard opens on |
+| Widget config `processView`, `coreView`, `sensorView` (monitor) | `heatmap`, `graphs`, `bars` | default views; also set from the dashboard's View menu |
+| Widget config `refreshMs` (monitor) | 2000 | sampling interval while the dashboard is open |
 | `XDG_DATA_HOME` | `~/.local/share` | where `install.sh` installs widgets |
 | `AGENTS_MODE` | auto | set to `kde` to force the bundled scripts on an Omarchy machine |
 

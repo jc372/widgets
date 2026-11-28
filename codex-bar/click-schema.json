@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "label": {"type": "string"},
+    "x": {"type": ["number", "null"]},
+    "y": {"type": ["number", "null"]},
+    "more": {"type": "boolean"}
+  },
+  "required": ["label", "x", "y", "more"],
+  "additionalProperties": false
+}

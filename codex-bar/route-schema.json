@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "screen": {"type": "string", "enum": ["none", "look", "click"]},
+    "edit": {"type": "boolean"}
+  },
+  "required": ["screen", "edit"],
+  "additionalProperties": false
+}

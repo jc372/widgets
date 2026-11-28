@@ -9,7 +9,9 @@
 if [[ ${MISE_MINIMUM_RELEASE_AGE:-} =~ ^[0-9]+$ ]]; then
   export MISE_MINIMUM_RELEASE_AGE="${MISE_MINIMUM_RELEASE_AGE}d"
 fi
-self=$(readlink -f "$0")
+self=$(readlink -f "${BASH_SOURCE[0]}")
+here=$(dirname "$self")
+name=$(basename "$0")
 real=""
 IFS=:
 for d in $PATH; do
@@ -18,6 +20,10 @@ done
 unset IFS
 [[ -z $real && -x $HOME/.local/bin/mise ]] && real=$HOME/.local/bin/mise
 
+if [[ -z $real && $(basename "$0") != mise ]]; then
+  echo "$(basename "$0"): its mise install is missing (no mise found). Sign in again from the Agents widget to reinstall." >&2
+  exit 127
+fi
 if [[ -z $real ]]; then
   # The sign-in script asks `mise where <tool>` only to learn whether a CLI is there.
   [[ ${1:-} == where ]] && exit 1
@@ -35,6 +41,17 @@ if [[ -z $real ]]; then
   [[ -x $real ]] || { echo "mise didn't land in ~/.local/bin." >&2; exit 1; }
   echo
 fi
+# Run the real mise with this folder off PATH: mise writes its shims (~/.local/share/mise/shims/codex,
+# ...) as links to the `mise` it finds on PATH, and they must point at mise itself, not here.
+PATH=$(tr ':' '\n' <<<"$PATH" | grep -vxF "$here" | paste -sd:)
+export PATH
+
+# Started as a shim (a link named codex, claude, ...): mise reads the name it was started under,
+# so pass that name on. This also repairs shims an earlier version left pointing here.
+if [[ $name != mise ]]; then
+  exec -a "$0" "$real" "$@"
+fi
+
 # After installing a tool, make sure its shim exists, so the sign-in can run the CLI next.
 case ${1:-} in
   use|install|u|i)

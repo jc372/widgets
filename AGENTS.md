@@ -37,6 +37,9 @@ the KWin screenshot D-Bus interface is restricted), so visual checks are the use
   `sq()` at each level.
 - **Each widget gets its own version** in `metadata.json` `KPlugin.Version`. Bump it for every release.
 - Plasmoid ids are `com.github.jc372.<name>`. The folder is `plasmoids/<name>`.
+- `vendor/kde-bin/mise` is load-bearing on machines without Omarchy: it installs mise, normalises
+  `MISE_MINIMUM_RELEASE_AGE`, stays off the real mise's PATH, and passes shim names through. Replay the sign-in's
+  install-then-login sequence in a fresh `HOME` after changing it.
 - Don't name QML properties `id`, `state` or `top`; these collide with built-ins. Items inside
   `fullRepresentation` aren't reachable from the root scope, so drive them with bindings.
 - `check.sh` greps the journal by id and repo path; a `--link` install logs its repo path, not its id.

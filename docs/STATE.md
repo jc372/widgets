@@ -50,6 +50,12 @@ As of: 2026-11-27
   `~/.local/bin` and mise's shims, and the stand-in runs `mise reshim` after `use`/`install`. Replayed the
   sign-in's install-then-login sequence in a fresh home against a mock mise.
 
+- **Shims pointing at the stand-in** (agents 1.1.4): mise wrote Codex's shim as a link to the `mise` it found on
+  PATH, which was the stand-in, so `codex login` became `mise login` ("unknown command login"). The stand-in now
+  passes its start name to the real mise (`exec -a`), which repairs existing shims, and runs mise with its own folder
+  off PATH, so new shims point at mise itself. Tested with the real mise here: a shim linked to the stand-in runs
+  `codex --version`.
+
 ## Tested on
 
 | Machine | Distro | Arch | Plasma | Omarchy | Agents | Power |

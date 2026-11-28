@@ -26,7 +26,9 @@ PlasmoidItem {
     readonly property string runSh: "'" + codeDir + "run.sh' "
     readonly property string updateCmd: runSh + "omarchy-agent-usage-update"
     readonly property string forceCmd: runSh + "'omarchy-agent-usage-update --force'"
-    readonly property string assets: "file://" + (assetsDir || "/usr/share/omarchy/shell/plugins/agents/assets") + "/"
+    // Where Omarchy's agent logos are, from state.sh: the machine's Omarchy or the bundled copy. Empty until
+    // the first reading, and no logo is asked for until then (a guessed path logs errors where it's missing).
+    readonly property string assets: assetsDir ? "file://" + assetsDir + "/" : ""
     property string assetsDir: ""
     property string mode: ""   // omarchy | kde
     readonly property bool onOmarchy: mode === "omarchy"
@@ -147,6 +149,7 @@ PlasmoidItem {
         return Kirigami.Theme.highlightColor
     }
     function iconFor(id) {
+        if (!assets) return [""]
         var bg = Kirigami.Theme.backgroundColor
         var lum = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b
         return lum >= 0.5 ? [assets + id + "-light.svg", assets + id + ".svg"] : [assets + id + ".svg"]

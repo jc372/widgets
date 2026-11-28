@@ -179,6 +179,9 @@ As of: 2026-11-27
   account opened as the primary). Not ported: Omarchy's provider model pick (`--provider` opens plain
   `opencode --auto`), prompts and local models. Command lines checked against stubs; codex 0.172 accepts the
   flag. Not yet seen: a Codex session from the widget reaching GitHub through the automatic review.
+  Also: before its first `state.sh` reading the popup asked for logos under `/usr/share/omarchy`, which logged
+  "Cannot open" on machines without Omarchy and failed `check.sh agents`; it now asks for none until the reading
+  names the assets folder. `check.sh agents monitor` ok on the CachyOS desktop (no Omarchy).
 - **Tailscale 1.2.0** (2026-11-28): restyled like Power and Agents (`ui/Popup.qml`, which takes the widget as `w`
   so it can be rendered offscreen with sample data): a hero row (mark, this machine and IP, machines online),
   a 15-minute tunnel throughput graph from `tailscale0`'s byte counters (sampled with every reading, so it has

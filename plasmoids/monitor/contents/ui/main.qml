@@ -29,6 +29,8 @@ PlasmoidItem {
     property string pendingBattery: ""
     property string pendingFans: ""
     property string pendingSystem: ""
+    property string pendingSmart: ""
+    property real smartReceived: 0
     property int requestedBatteryHours: 1
     property string pending: ""
     property bool pendingQuick: false
@@ -112,6 +114,15 @@ PlasmoidItem {
         executable.connectSource(pendingSystem)
     }
 
+    // Drive health (SMART) through UDisks: on open, and on the Storage page once it's 5 minutes old.
+    // One D-Bus call; it doesn't scan the drive.
+    function refreshSmart(onlyIfOld) {
+        if (pendingSmart || (onlyIfOld && Date.now() - smartReceived < 300000))
+            return
+        pendingSmart = sampleScript + " --smart; exit $? # " + (++requestNumber)
+        executable.connectSource(pendingSmart)
+    }
+
     function showMonitor() {
         if (!dashboard.visible)
             dashboard.show()
@@ -125,6 +136,15 @@ PlasmoidItem {
         connectedSources: []
         onNewData: (source, data) => {
             disconnectSource(source)
+            if (source === root.pendingSmart) {
+                root.pendingSmart = ""
+                root.smartReceived = Date.now()
+                try {
+                    dashboard.smart = JSON.parse(data.stdout)
+                } catch (error) {
+                }
+                return
+            }
             if (source === root.pendingSystem) {
                 root.pendingSystem = ""
                 try {
@@ -233,6 +253,7 @@ PlasmoidItem {
                 root.refreshBattery()
                 root.refreshFans()
                 root.refreshSystem()
+                root.refreshSmart(true)
             } else {
                 resetBaseline()
             }
@@ -249,6 +270,8 @@ PlasmoidItem {
             root.refresh(false, true)
             if (page === powerPage)
                 root.refreshBattery()
+            if (page === storagePage)
+                root.refreshSmart(true)
         }
         onBatteryHoursChanged: root.refreshBattery()
         onScanDirectory: path => {

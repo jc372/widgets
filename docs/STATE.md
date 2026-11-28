@@ -146,6 +146,16 @@ As of: 2026-11-27
   header share a vector shrew profile. Its whiskers track CPU and memory use, and its outline and whiskers
   use the theme's alert color at a sensor limit. The installed KWin desktop entry uses a matching color SVG.
   The dashboard and icon were tested offscreen at 22, 32 and 48 px on light and dark backgrounds.
+- **Shrew 1.8.0**: drive health. `sample.py --smart` reads SMART through UDisks (`GetManagedObjects` plus
+  `SmartGetAttributes`), no root: NVMe health log (wear, spare vs threshold, temperature vs warning/critical,
+  data read/written, power-on hours, power cycles, unsafe shutdowns, media errors, error log, busy time, time
+  above warning temperature, critical warnings) and ATA attributes (UDisks' pretty units converted: ms → h,
+  mK → °C, sectors). A drive "needs attention" on a critical warning, media errors, spare at threshold, ≥90%
+  wear, SMART failing, bad sectors or failing attributes. Read on dashboard open and on the Storage page when
+  over 5 minutes old (~40 ms, no drive scan). Storage page: a health panel per drive (badge, wear/spare/
+  temperature bars, counter tiles, all ATA attributes behind a disclosure); the Overview disk card says
+  "drive health OK" / "drive needs attention". Verified on the Zenbook's Samsung 990 PRO (43 unsafe shutdowns,
+  0% wear); the ATA path only against mocked UDisks replies, not a real SATA drive.
 
 ## Tested on
 

@@ -209,6 +209,32 @@ ApplicationWindow {
         clipboardHelper.text = ""
     }
 
+    // Drive health from `sample.py --smart` (UDisks).
+    property var smart: ({})
+    readonly property var smartDrives: smart.drives || []
+    readonly property string driveHealth: !smartDrives.length ? ""
+        : smartDrives.some(drive => drive.problems.length) ? qsTr("drive needs attention") : qsTr("drive health OK")
+    function hours(value) {
+        return value === null || value === undefined ? "" : value >= 48
+            ? qsTr("%1 h (%2 days)").arg(value.toLocaleString(Qt.locale(), "f", 0)).arg(Math.round(value / 24)) : qsTr("%1 h").arg(value)
+    }
+    function minutes(value) {
+        return value === null || value === undefined ? "" : value >= 120 ? qsTr("%1 h").arg(Math.round(value / 60)) : qsTr("%1 min").arg(value)
+    }
+    function count(value) { return value === null || value === undefined ? "" : Number(value).toLocaleString(Qt.locale(), "f", 0) }
+    // Decimal units for drive totals, as drive makers count them.
+    function decimalAmount(value) {
+        if (value === null || value === undefined)
+            return ""
+        const units = ["B", "kB", "MB", "GB", "TB", "PB"]
+        let unit = 0
+        while (value >= 1000 && unit < units.length - 1) {
+            value /= 1000
+            ++unit
+        }
+        return value.toFixed(unit && value < 100 ? 1 : 0) + " " + units[unit]
+    }
+
     property int batteryHours: 1
     property var batteryStats: ({})
     property var graphicsTrends: ({})
@@ -1161,7 +1187,8 @@ ApplicationWindow {
                             label: qsTr("Disk activity")
                             value: monitor.rate(monitor.total(monitor.physicalDisks, "down"))
                             valueLabel: qsTr("read")
-                            subtitle: qsTr("%1 write").arg(monitor.rate(monitor.total(monitor.physicalDisks, "up")))
+                            subtitle: [qsTr("%1 write").arg(monitor.rate(monitor.total(monitor.physicalDisks, "up"))), monitor.driveHealth]
+                                .filter(Boolean).join(" · ")
                             series: monitor.trends.diskRead || []
                             secondarySeries: monitor.trends.diskWrite || []
                             maxValue: Math.max(1, ...series, ...secondarySeries)
@@ -2033,6 +2060,155 @@ ApplicationWindow {
                                 note: [modelData.busy === null ? "" : qsTr("%1 busy").arg(monitor.percent(modelData.busy)),
                                     qsTr("since boot: %1 read, %2 written").arg(monitor.amount(modelData.received)).arg(monitor.amount(modelData.sent))
                                 ].filter(Boolean).join(" · ")
+                            }
+                        }
+                    }
+
+                    SectionTitle { text: qsTr("Drive health") }
+                    Caption {
+                        visible: !monitor.smartDrives.length
+                        text: monitor.smart.available === false ? qsTr("Drive health needs the UDisks service (udisks2), which isn't running.")
+                            : monitor.smart.drives ? qsTr("No drive here reports SMART health.") : qsTr("Reading drive health…")
+                    }
+                    Repeater {
+                        model: monitor.smartDrives
+                        Panel {
+                            id: healthPanel
+                            required property var modelData
+                            readonly property var d: modelData
+                            readonly property bool ok: d.problems.length === 0
+                            readonly property var keyAttributes: (d.attributes || []).filter(attribute => attribute.key)
+                            implicitHeight: healthBody.implicitHeight + 28
+                            ColumnLayout {
+                                id: healthBody
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 14
+                                spacing: 10
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 10
+                                    Heading {
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        font.pixelSize: 15
+                                        text: [healthPanel.d.model, monitor.decimalAmount(healthPanel.d.size), healthPanel.d.device]
+                                            .filter(Boolean).join(" · ")
+                                    }
+                                    Rectangle {
+                                        radius: 10
+                                        implicitHeight: 24
+                                        implicitWidth: badge.implicitWidth + 20
+                                        color: monitor.blend(monitor.surface, healthPanel.ok ? monitor.mint : monitor.heatRed, 0.22)
+                                        Label {
+                                            id: badge
+                                            anchors.centerIn: parent
+                                            text: healthPanel.ok ? qsTr("Healthy") : qsTr("Needs attention")
+                                            color: healthPanel.ok ? monitor.mint : monitor.heatRed
+                                            font.pixelSize: 12
+                                            font.weight: Font.DemiBold
+                                        }
+                                    }
+                                }
+                                Caption {
+                                    visible: !healthPanel.ok
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.Wrap
+                                    color: monitor.heatRed
+                                    text: healthPanel.d.problems.join(" · ")
+                                }
+                                Bars {
+                                    Layout.fillWidth: true
+                                    ink: monitor.ink
+                                    muted: monitor.muted
+                                    track: monitor.borderColor
+                                    labelWidth: 120
+                                    valueWidth: 190
+                                    barHeight: 10
+                                    rows: [
+                                        healthPanel.d.percentUsed === undefined || healthPanel.d.percentUsed === null ? null : {
+                                            label: qsTr("Wear"), fraction: healthPanel.d.percentUsed / 100,
+                                            color: monitor.loadColor(healthPanel.d.percentUsed / 100),
+                                            text: qsTr("%1% of rated life used").arg(healthPanel.d.percentUsed)},
+                                        healthPanel.d.spare === undefined || healthPanel.d.spare === null ? null : {
+                                            label: qsTr("Spare capacity"), fraction: healthPanel.d.spare / 100,
+                                            color: healthPanel.d.spare <= (healthPanel.d.spareThreshold || 0) ? monitor.heatRed : monitor.mint,
+                                            text: qsTr("%1% (minimum %2%)").arg(healthPanel.d.spare).arg(healthPanel.d.spareThreshold)},
+                                        healthPanel.d.temperature === null || healthPanel.d.temperature === undefined ? null : {
+                                            label: qsTr("Temperature"),
+                                            fraction: healthPanel.d.temperature / (healthPanel.d.criticalTemp || 85),
+                                            color: monitor.temperatureColor({value: healthPanel.d.temperature, limit: healthPanel.d.warningTemp || 0}),
+                                            text: monitor.temperature(healthPanel.d.temperature) + (healthPanel.d.warningTemp
+                                                ? qsTr(" (warns at %1)").arg(healthPanel.d.warningTemp.toFixed(0) + " °C") : "")}
+                                    ].filter(Boolean)
+                                }
+                                GridLayout {
+                                    Layout.fillWidth: true
+                                    columns: monitor.tileColumns
+                                    uniformCellWidths: true
+                                    columnSpacing: 10
+                                    rowSpacing: 10
+                                    Repeater {
+                                        model: [
+                                            {label: qsTr("Data written"), value: monitor.decimalAmount(healthPanel.d.dataWritten)},
+                                            {label: qsTr("Data read"), value: monitor.decimalAmount(healthPanel.d.dataRead)},
+                                            {label: qsTr("Powered on"), value: monitor.hours(healthPanel.d.powerOnHours)},
+                                            {label: qsTr("Power cycles"), value: monitor.count(healthPanel.d.powerCycles)},
+                                            {label: qsTr("Unsafe shutdowns"), value: monitor.count(healthPanel.d.unsafeShutdowns),
+                                                note: qsTr("power lost before a clean shutdown")},
+                                            {label: qsTr("Media errors"), value: monitor.count(healthPanel.d.mediaErrors),
+                                                bad: healthPanel.d.mediaErrors > 0},
+                                            {label: qsTr("Error log entries"), value: monitor.count(healthPanel.d.errorLogEntries)},
+                                            {label: qsTr("Busy time"), value: monitor.minutes(healthPanel.d.busyMinutes)},
+                                            {label: qsTr("Above warning temp."), value: monitor.minutes(healthPanel.d.warningTempMinutes),
+                                                bad: healthPanel.d.criticalTempMinutes > 0,
+                                                note: healthPanel.d.criticalTempMinutes > 0
+                                                    ? qsTr("%1 above critical").arg(monitor.minutes(healthPanel.d.criticalTempMinutes)) : ""},
+                                            {label: qsTr("Bad sectors"), value: monitor.count(healthPanel.d.badSectors), bad: healthPanel.d.badSectors > 0},
+                                            {label: qsTr("Last self-test"), value: healthPanel.d.selftest || ""}
+                                        ].concat(healthPanel.keyAttributes.map(attribute => ({
+                                            label: attribute.name, value: attribute.shown, bad: attribute.failing,
+                                            note: attribute.threshold > 0 ? qsTr("value %1, threshold %2").arg(attribute.value).arg(attribute.threshold) : ""})))
+                                         .filter(tile => tile.value !== "")
+                                        StatTile {
+                                            required property var modelData
+                                            color: monitor.alternateSurface
+                                            label: modelData.label
+                                            value: modelData.value
+                                            note: modelData.note || ""
+                                            valueColor: modelData.bad ? monitor.heatRed : monitor.ink
+                                        }
+                                    }
+                                }
+                                ToolButton {
+                                    id: allAttributes
+                                    visible: (healthPanel.d.attributes || []).length > 0
+                                    checkable: true
+                                    implicitHeight: 30
+                                    text: (checked ? "▾  " : "▸  ") + qsTr("All SMART attributes (%1)").arg((healthPanel.d.attributes || []).length)
+                                }
+                                Bars {
+                                    visible: allAttributes.checked
+                                    Layout.fillWidth: true
+                                    ink: monitor.ink
+                                    muted: monitor.muted
+                                    track: monitor.borderColor
+                                    labelWidth: 220
+                                    valueWidth: 220
+                                    // Normalised values count down toward the threshold; the bar shows the value out of
+                                    // the usual 100 (or 200/253 where the drive starts higher).
+                                    rows: (healthPanel.d.attributes || []).map(attribute => ({
+                                        label: attribute.id + " " + attribute.name,
+                                        fraction: attribute.value / (attribute.value > 200 ? 253 : attribute.value > 100 ? 200 : 100),
+                                        color: attribute.failing ? monitor.heatRed : monitor.blue,
+                                        text: attribute.shown + qsTr("  ·  %1 (thr %2)").arg(attribute.value).arg(attribute.threshold)}))
+                                }
+                                Caption {
+                                    text: [healthPanel.d.serial ? qsTr("Serial %1").arg(healthPanel.d.serial) : "",
+                                        healthPanel.d.updated ? qsTr("Read by the drive %1").arg(monitor.when(healthPanel.d.updated)) : "",
+                                        qsTr("via UDisks")].filter(Boolean).join(" · ")
+                                }
                             }
                         }
                     }

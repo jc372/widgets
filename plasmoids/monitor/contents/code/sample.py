@@ -728,11 +728,110 @@ def system_info():
     }
 
 
+def unwrap(value):
+    """busctl --json wraps variants as {"type", "data"}; return the plain data."""
+    while isinstance(value, dict) and set(value) == {"type", "data"}:
+        value = value["data"]
+    return value
+
+
+def kelvin(value):
+    return round(value - 273.15, 1) if isinstance(value, (int, float)) and value > 0 else None
+
+
+# ATA SMART attribute ids worth showing by name.
+ATA_KEY_ATTRIBUTES = {5: "Reallocated sectors", 9: "Power-on hours", 12: "Power cycles", 177: "Wear levelling count",
+                      187: "Reported uncorrectable", 194: "Temperature", 196: "Reallocation events",
+                      197: "Pending sectors", 198: "Offline uncorrectable", 199: "CRC errors", 231: "SSD life left",
+                      233: "Media wearout", 241: "Total written (LBAs)", 242: "Total read (LBAs)"}
+
+
+def smart_info():
+    """SMART health for every drive that reports it, read through UDisks (no root needed)."""
+    objects = bus_json("call", "org.freedesktop.UDisks2", "/org/freedesktop/UDisks2",
+                       "org.freedesktop.DBus.ObjectManager", "GetManagedObjects")
+    if not objects:
+        return {"available": False, "drives": []}
+    objects = objects[0]
+    devices = {}
+    for path, interfaces in objects.items():
+        block = interfaces.get("org.freedesktop.UDisks2.Block")
+        if block and "org.freedesktop.UDisks2.Partition" not in interfaces:
+            drive = unwrap(block.get("Drive"))
+            device = bytes(unwrap(block.get("PreferredDevice")) or []).rstrip(b"\0").decode(errors="replace")
+            if drive and drive != "/" and device:
+                devices.setdefault(drive, device.removeprefix("/dev/"))
+    drives = []
+    for path, interfaces in sorted(objects.items()):
+        info = {key: unwrap(value) for key, value in interfaces.get("org.freedesktop.UDisks2.Drive", {}).items()}
+        nvme = {key: unwrap(value) for key, value in interfaces.get("org.freedesktop.UDisks2.NVMe.Controller", {}).items()}
+        ata = {key: unwrap(value) for key, value in interfaces.get("org.freedesktop.UDisks2.Drive.Ata", {}).items()}
+        if not info or not (nvme or ata.get("SmartSupported")):
+            continue
+        drive = {"model": info.get("Model") or "", "serial": info.get("Serial") or "", "size": info.get("Size"),
+                 "device": devices.get(path, ""), "kind": "nvme" if nvme else "ata",
+                 "rotational": (info.get("RotationRate") or 0) > 0, "problems": []}
+        if nvme:
+            attributes = bus_json("call", "org.freedesktop.UDisks2", path, "org.freedesktop.UDisks2.NVMe.Controller",
+                                  "SmartGetAttributes", "a{sv}", "0")
+            values = {key: unwrap(value) for key, value in (attributes[0] if attributes else {}).items()}
+            warnings = [item for item in (nvme.get("SmartCriticalWarning") or []) if item]
+            drive.update({
+                "updated": nvme.get("SmartUpdated"), "temperature": kelvin(nvme.get("SmartTemperature")),
+                "warningTemp": kelvin(values.get("wctemp")), "criticalTemp": kelvin(values.get("cctemp")),
+                "powerOnHours": nvme.get("SmartPowerOnHours"), "selftest": nvme.get("SmartSelftestStatus") or "",
+                "percentUsed": values.get("percent_used"), "spare": values.get("avail_spare"),
+                "spareThreshold": values.get("spare_thresh"), "dataRead": values.get("total_data_read"),
+                "dataWritten": values.get("total_data_written"), "powerCycles": values.get("power_cycles"),
+                "unsafeShutdowns": values.get("unsafe_shutdowns"), "mediaErrors": values.get("media_errors"),
+                "errorLogEntries": values.get("num_err_log_entries"), "busyMinutes": values.get("ctrl_busy_time"),
+                "warningTempMinutes": values.get("warning_temp_time"), "criticalTempMinutes": values.get("critical_temp_time"),
+                "criticalWarnings": warnings,
+            })
+            drive["problems"] += [f"critical warning: {item}" for item in warnings]
+            if (values.get("media_errors") or 0) > 0:
+                drive["problems"].append(f"{values['media_errors']} media errors")
+            if values.get("avail_spare") is not None and values.get("spare_thresh") is not None \
+                    and values["avail_spare"] <= values["spare_thresh"]:
+                drive["problems"].append("spare capacity at its threshold")
+            if (values.get("percent_used") or 0) >= 90:
+                drive["problems"].append(f"{values['percent_used']}% of rated life used")
+        else:
+            rows = bus_json("call", "org.freedesktop.UDisks2", path, "org.freedesktop.UDisks2.Drive.Ata",
+                            "SmartGetAttributes", "a{sv}", "0")
+            attributes = []
+            for row in (rows[0] if rows else []):
+                ident, name, _flags, value, worst, threshold, pretty, unit = row[:8]
+                # UDisks' "pretty" value comes with a unit: 2 = ms, 3 = sectors, 4 = mK.
+                shown = (f"{pretty / 3600000:.0f} h" if unit == 2 else f"{pretty} sectors" if unit == 3
+                         else f"{pretty / 1000 - 273.15:.0f} °C" if unit == 4 else str(pretty))
+                attributes.append({"id": ident, "name": ATA_KEY_ATTRIBUTES.get(ident) or name, "value": value,
+                                   "worst": worst, "threshold": threshold, "raw": pretty, "unit": unit, "shown": shown,
+                                   "failing": threshold > 0 and 0 < value <= threshold, "key": ident in ATA_KEY_ATTRIBUTES})
+            drive.update({
+                "updated": ata.get("SmartUpdated"), "temperature": kelvin(ata.get("SmartTemperature")),
+                "powerOnHours": round((ata.get("SmartPowerOnSeconds") or 0) / 3600) or None,
+                "selftest": ata.get("SmartSelftestStatus") or "", "badSectors": ata.get("SmartNumBadSectors"),
+                "failing": bool(ata.get("SmartFailing")), "attributesFailing": ata.get("SmartNumAttributesFailing"),
+                "attributes": attributes,
+            })
+            if ata.get("SmartFailing"):
+                drive["problems"].append("the drive predicts it will fail")
+            if (ata.get("SmartNumBadSectors") or 0) > 0:
+                drive["problems"].append(f"{ata['SmartNumBadSectors']} bad sectors")
+            if (ata.get("SmartNumAttributesFailing") or 0) > 0:
+                drive["problems"].append(f"{ata['SmartNumAttributesFailing']} attributes failing")
+        drives.append(drive)
+    return {"available": True, "drives": drives}
+
+
 if __name__ == "__main__":
     import sys
 
     if "--battery" in sys.argv:
         result = battery_snapshot(int(sys.argv[sys.argv.index("--battery") + 1]))
+    elif "--smart" in sys.argv:
+        result = smart_info()
     elif "--system" in sys.argv:
         result = system_info()
     elif "--fans" in sys.argv:

@@ -105,8 +105,28 @@ ApplicationWindow {
     readonly property var sysFirmware: system.firmware || {}
     readonly property var sysMemory: system.memory || {}
     function gigahertz(mhz) { return mhz > 0 ? (mhz / 1000).toFixed(2) + " GHz" : "" }
+    // Core kinds on CPUs with two (Intel P/E cores, ARM big.LITTLE): {cpu0: "efficiency", ...}.
+    readonly property var coreTypes: sysCpu.coreTypes || {}
+    readonly property bool hybridCpu: Object.keys(coreTypes).length > 0
+    function coreType(name) { return coreTypes[name] || "" }
+    function coreColor(kind) { return kind === "efficiency" ? mint : violet }
+    function coreTopClock(names) {
+        return Math.max(0, ...(sysCpu.clusters || []).filter(cluster => names.some(name =>
+            Number(name.slice(3)) >= cluster.first && Number(name.slice(3)) < cluster.first + cluster.cpus)).map(cluster => cluster.maxMHz || 0))
+    }
+    // Performance cores first. One unnamed group when every core is the same kind.
+    readonly property var coreGroups: {
+        if (!hybridCpu)
+            return [{title: "", short: "", names: coreNames, color: accent, maxMHz: sysCpu.maxMHz || 0}]
+        return [["performance", qsTr("Performance cores"), "P"], ["efficiency", qsTr("Efficiency cores"), "E"]].map(([kind, title, short]) => {
+            const names = coreNames.filter(name => coreType(name) === kind)
+            return {title: title, short: short, names: names, color: coreColor(kind), maxMHz: coreTopClock(names)}
+        }).filter(group => group.names.length)
+    }
     readonly property string cpuSummary: [sysCpu.cores ? (sysCpu.cores === sysCpu.threads ? qsTr("%1 cores").arg(sysCpu.cores)
             : qsTr("%1 cores, %2 threads").arg(sysCpu.cores).arg(sysCpu.threads)) : "",
+        hybridCpu ? qsTr("%1 performance + %2 efficiency").arg(Object.values(coreTypes).filter(kind => kind === "performance").length)
+            .arg(Object.values(coreTypes).filter(kind => kind === "efficiency").length) : "",
         sysCpu.maxMHz ? qsTr("up to %1").arg(gigahertz(sysCpu.maxMHz)) : ""].filter(Boolean).join(" · ")
     // Clusters with the same top clock are grouped: "6 × 3.61 GHz, 12 × 4.45 GHz".
     readonly property string clusterSummary: {
@@ -1450,24 +1470,59 @@ ApplicationWindow {
                         chartHeight: 120
                     }
 
-                    GridLayout {
-                        visible: monitor.coreView === "graphs"
+                    // Performance and efficiency cores, where the CPU has both: a legend, then the
+                    // cores grouped (graphs) or colour-coded (bars).
+                    Flow {
+                        visible: monitor.hybridCpu
                         Layout.fillWidth: true
-                        columns: monitor.width >= 1000 ? 6 : monitor.width >= 760 ? 4 : 3
-                        uniformCellWidths: true
-                        columnSpacing: 8
-                        rowSpacing: 8
+                        spacing: 18
                         Repeater {
-                            model: monitor.coreNames
-                            ChartBox {
-                                required property string modelData
-                                readonly property var clock: monitor.snapshot.cores[modelData]
-                                label: qsTr("CPU %1").arg(modelData.slice(3))
-                                value: monitor.percent(monitor.cpuLoads[modelData])
-                                note: clock === null ? "" : clock.toFixed(0) + " MHz"
-                                series: monitor.coreTrends[modelData] || []
-                                accent: monitor.accent
-                                chartHeight: 46
+                            model: monitor.coreGroups
+                            Row {
+                                required property var modelData
+                                spacing: 6
+                                Rectangle { width: 12; height: 12; radius: 3; color: parent.modelData.color; anchors.verticalCenter: parent.verticalCenter }
+                                Caption {
+                                    text: parent.modelData.title + qsTr(" · %1 cores, up to %2").arg(parent.modelData.names.length)
+                                        .arg(monitor.gigahertz(parent.modelData.maxMHz) || "—")
+                                    color: monitor.ink
+                                }
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: monitor.coreView === "graphs" ? monitor.coreGroups : []
+                        ColumnLayout {
+                            id: coreGroup
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Caption {
+                                visible: monitor.hybridCpu
+                                text: coreGroup.modelData.title
+                                color: coreGroup.modelData.color
+                                font.weight: Font.DemiBold
+                            }
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: monitor.width >= 1000 ? 6 : monitor.width >= 760 ? 4 : 3
+                                uniformCellWidths: true
+                                columnSpacing: 8
+                                rowSpacing: 8
+                                Repeater {
+                                    model: coreGroup.modelData.names
+                                    ChartBox {
+                                        required property string modelData
+                                        readonly property var clock: monitor.snapshot.cores[modelData]
+                                        label: qsTr("CPU %1").arg(modelData.slice(3)) + (monitor.hybridCpu ? " · " + coreGroup.modelData.short : "")
+                                        value: monitor.percent(monitor.cpuLoads[modelData])
+                                        note: clock === null ? "" : clock.toFixed(0) + " MHz"
+                                        series: monitor.coreTrends[modelData] || []
+                                        accent: coreGroup.modelData.color
+                                        chartHeight: 46
+                                    }
+                                }
                             }
                         }
                     }
@@ -1487,8 +1542,11 @@ ApplicationWindow {
                             columns: monitor.coreNames.map(name => {
                                 const load = monitor.cpuLoads[name]
                                 const clock = monitor.snapshot.cores[name]
-                                return {label: name.slice(3), text: load === null || load === undefined ? "—" : load.toFixed(0) + "%",
-                                    fraction: (load || 0) / 100, color: monitor.loadColor((load || 0) / 100),
+                                const kind = monitor.coreType(name)
+                                return {label: (kind ? (kind === "performance" ? "P" : "E") + " " : "") + name.slice(3),
+                                    text: load === null || load === undefined ? "—" : load.toFixed(0) + "%",
+                                    fraction: (load || 0) / 100,
+                                    color: kind ? monitor.coreColor(kind) : monitor.loadColor((load || 0) / 100),
                                     note: clock === null ? "" : (clock / 1000).toFixed(1) + "G"}
                             })
                         }

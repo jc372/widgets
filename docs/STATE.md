@@ -123,6 +123,11 @@ As of: 2026-11-27
   firmware tables, a core-cluster clock chart and "Copy details". Disk Map: live sampling pauses while it's open
   (it only reads the disk on demand); opening a folder or going up reuses a scan from the last 30 s, Rescan always
   scans (tested with a stub scanner: reuse, trailing slash, rescan, expiry).
+- **System Monitor 1.4.1**: performance and efficiency cores. `--system` reports `coreTypes` from Intel's
+  `/sys/devices/cpu_core|cpu_atom/cpus`, else ARM `cpu_capacity`, else differing `cpuinfo_max_freq` (the fastest
+  value is "performance"). The CPU page shows a legend, groups the core graphs (performance first, violet;
+  efficiency, green) and marks bars P/E in those colours. Zenbook: 12 P (capacity 1024, 4.45 GHz) + 6 E (619,
+  3.61 GHz). Intel hybrid path not tested on hardware.
 
 ## Tested on
 

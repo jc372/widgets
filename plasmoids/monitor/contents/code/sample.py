@@ -596,6 +596,35 @@ def command_line(*arguments, timeout=1.5):
         return ""
 
 
+def cpu_list(text):
+    """Expand a kernel CPU list like "0-5,8" into numbers."""
+    cpus = []
+    for part in text.split(","):
+        first, _, last = part.strip().partition("-")
+        if first.isdigit():
+            cpus.extend(range(int(first), int(last or first) + 1))
+    return cpus
+
+
+def core_types():
+    """{"cpu0": "efficiency", ...} on CPUs with two kinds of core, else {}. Intel hybrid CPUs list
+    their P and E cores; ARM reports each core's relative capacity; otherwise differing top clocks."""
+    performance = cpu_list(read(SYS / "devices/cpu_core/cpus"))
+    efficiency = cpu_list(read(SYS / "devices/cpu_atom/cpus"))
+    if performance and efficiency:
+        return {**{f"cpu{n}": "performance" for n in performance}, **{f"cpu{n}": "efficiency" for n in efficiency}}
+    for source in ("cpu_capacity", "cpufreq/cpuinfo_max_freq"):
+        values = {}
+        for path in SYS.glob("devices/system/cpu/cpu[0-9]*"):
+            value = numeric(path / source)
+            if value is not None:
+                values[path.name] = value
+        if len(set(values.values())) > 1:
+            top = max(values.values())
+            return {name: "performance" if value == top else "efficiency" for name, value in values.items()}
+    return {}
+
+
 def cpu_identity():
     """CPU name, vendor and core layout. ARM kernels have no "model name", so the name comes from
     the SoC (device tree) or the implementer code."""
@@ -625,7 +654,7 @@ def cpu_identity():
                   read(path / "topology/core_id"))
                  for path in SYS.glob("devices/system/cpu/cpu[0-9]*") if (path / "topology/core_id").exists()}) or threads
     return {"name": name, "vendor": vendor[1].strip() if vendor else CPU_VENDORS.get(vendor_code[1].lower(), "") if vendor_code else "",
-            "soc": soc_family, "cores": cores, "threads": threads, "clusters": clusters,
+            "soc": soc_family, "cores": cores, "threads": threads, "clusters": clusters, "coreTypes": core_types(),
             "maxMHz": max((cluster["maxMHz"] or 0 for cluster in clusters), default=None) or None}
 
 

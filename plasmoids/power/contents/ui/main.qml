@@ -48,7 +48,7 @@ PlasmoidItem {
         return parseFloat(b.rate || "0") <= 0.2
     }
     readonly property string mode: !present ? ""
-        : thresholdActive ? i18n("Charge limit reached")
+        : thresholdActive ? i18n("Plugged in · charge limit reached")
         : s.onBattery ? i18n("On battery")
         : fraction >= 0.99 ? i18n("Fully charged") : i18n("Charging")
 
@@ -61,14 +61,16 @@ PlasmoidItem {
         var charging = ["\u{F089C}", "\u{F0086}", "\u{F0087}", "\u{F0088}", "\u{F089D}", "\u{F0089}", "\u{F089E}", "\u{F008A}", "\u{F008B}", "\u{F0085}"]
         var normal = ["\u{F007A}", "\u{F007B}", "\u{F007C}", "\u{F007D}", "\u{F007E}", "\u{F007F}", "\u{F0080}", "\u{F0081}", "\u{F0082}", "\u{F0079}"]
         var i = Math.max(0, Math.min(9, Math.floor(fraction * 10)))
-        if (thresholdActive) return normal[i]
-        if (batState === "fully-charged") return "\u{F0085}"
-        return s.onBattery ? normal[i] : charging[i]
+        // On AC the icon always shows charging, also while a charge limit holds the battery
+        // (Omarchy shows the plain battery then; plugged in should look plugged in).
+        if (s.onBattery) return normal[i]
+        if (batState === "fully-charged" || fraction >= 0.99) return "\u{F0085}"
+        return charging[i]
     }
     function breezeIcon() {
         if (!present) return "battery-missing"
         var level = ("00" + Math.round(fraction * 10) * 10).slice(-3)
-        return "battery-" + level + (!s.onBattery && batState !== "fully-charged" && !thresholdActive ? "-charging" : "")
+        return "battery-" + level + (!s.onBattery ? "-charging" : "")
     }
     function profileLabel(p) {
         return p === "power-saver" ? i18n("Power Saver") : p === "balanced" ? i18n("Balanced")

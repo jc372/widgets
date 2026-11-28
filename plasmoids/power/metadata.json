@@ -12,7 +12,7 @@
     "Id": "com.github.jc372.power",
     "License": "MIT",
     "Name": "Power",
-    "Version": "1.2.0",
+    "Version": "1.2.1",
     "Website": "https://github.com/jc372/omarchy-plasma-widgets"
   },
   "KPackageStructure": "Plasma/Applet",

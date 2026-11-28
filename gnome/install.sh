@@ -22,6 +22,11 @@ if [[ ${1:-} == --uninstall ]]; then
 fi
 
 command -v python3 >/dev/null || { echo "python3 is required (Shrew's sampler)" >&2; exit 1; }
+if ! python3 -c 'import gi; gi.require_version("Gtk", "4.0")' 2>/dev/null; then
+    echo "warning: python3-gi with GTK4 is missing, so the Shrew dashboard will not open." >&2
+    echo "         Debian/Ubuntu: python3-gi gir1.2-gtk-4.0   Fedora: python3-gobject gtk4" >&2
+    echo "         Arch: python-gobject gtk4" >&2
+fi
 
 rm -rf "$target"
 mkdir -p "$target/bin" "$target/icons"
@@ -49,6 +54,24 @@ copy_collectors power power
 copy_collectors agents agents
 
 cp plasmoids/monitor/contents/icons/shrew.svg "$target/icons/shrew.svg"
+cp plasmoids/agents/contents/images/robot.svg "$target/icons/robot.svg"
+
+# The dashboard is a GTK4 window that reads the same collector; no Plasma needed for it.
+install -m 755 gnome/dashboard/dashboard.py "$target/bin/monitor/dashboard.py"
+apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+mkdir -p "$apps"
+cat >"$apps/com.github.jc372.shrew.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Shrew
+Comment=System monitor
+Exec=python3 $target/bin/monitor/dashboard.py
+Icon=$target/icons/shrew.svg
+Terminal=false
+Categories=System;Monitor;
+StartupWMClass=com.github.jc372.shrew
+EOF
+update-desktop-database "$apps" 2>/dev/null || true
 echo "installed   $target"
 
 if [[ ${1:-} == --no-enable ]]; then

@@ -9,10 +9,12 @@
 | Tested environment | KDE Plasma version |
 | --- | --- |
 | Omarchy on ASUS Zenbook A16, Snapdragon X2 Elite (ARM64) | 6.8.0 |
-| CachyOS with KDE Plasma (x86-64) | Version pending in the test log |
-| Bazzite 45 KDE (Kinoite, x86-64) | 6.8.3 |
+| CachyOS, Intel graphics + NVIDIA GTX 1070 desktop (x86-64), installer bundle | 6.8.3 |
+| CachyOS, Legion 82RG laptop with Radeon 680M + NVIDIA RTX 3070 Ti (x86-64), native package | 6.8.3 |
+| Fedora 44 KDE (x86-64), native package | 6.8.3 |
+| Bazzite 45 KDE (Kinoite, x86-64), package inspection | 6.8.3 |
 
-Confirmed on the ASUS Zenbook A16 with Snapdragon X2 Elite. See the [test notes](docs/STATE.md#tested-on) for feature coverage.
+Confirmed on the ASUS Zenbook A16 with Snapdragon X2 Elite, on CachyOS (KWin Wayland) with the per-user installer bundle and with the native Arch package, and on Fedora 44 KDE with the native RPM. Shrew reads both adapters on dual-GPU machines: Intel + NVIDIA on the CachyOS desktop and Radeon 680M + NVIDIA RTX 3070 Ti on the Legion laptop, each with live load, clock, temperature, power and VRAM. See the [test notes](docs/STATE.md#tested-on) for feature coverage.
 
 On Bazzite 45 KDE (Kinoite), Plasma 6.8.3, the Shrew `2026.11.28-1` Arch archive and its metadata were readable. The `pacman -U` test could not run because the host had no `pacman` and no Arch test environment was available. Installation with pacman remains unverified. For a per-user Plasma install on Bazzite, see the [installer bundle](#installer-bundle).
 

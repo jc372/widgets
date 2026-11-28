@@ -161,7 +161,7 @@ As of: 2026-11-27
 
 | Machine | Distro | Arch | Plasma | Omarchy | Agents | Power | Tailscale | Update |
 |---|---|---|---|---|---|---|---|---|
-| jc-asus-zenbooka16 | Omarchy + Plasma | aarch64 | 6.8.0 | yes (and forced KDE mode) | loads, data ok | loads, data ok | loads, data ok | loads |
+| ASUS Zenbook A16 (Snapdragon X2 Elite) | Omarchy + Plasma | aarch64 | 6.8.0 | yes (and forced KDE mode) | loads, data ok | loads, data ok | loads, data ok | loads |
 | jc | CachyOS with KDE Plasma | x86_64 | version pending | no | coverage pending | coverage pending | coverage pending | n/a |
 | (Ethan) | Bazzite | x86_64 | | no | sign-in being fixed | buttons fixed in 1.1.2? | | n/a |
 

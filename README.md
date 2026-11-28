@@ -8,11 +8,11 @@
 
 | Tested environment | KDE Plasma version |
 | --- | --- |
-| Omarchy with KDE Plasma (ARM64) | 6.8.0 |
+| Omarchy on ASUS Zenbook A16, Snapdragon X2 Elite (ARM64) | 6.8.0 |
 | CachyOS with KDE Plasma (x86-64) | Version pending in the test log |
 | Bazzite KDE (x86-64) | Version pending in the test log |
 
-See the [test notes](docs/STATE.md#tested-on) for feature coverage.
+Confirmed on the ASUS Zenbook A16 with Snapdragon X2 Elite. See the [test notes](docs/STATE.md#tested-on) for feature coverage.
 
 On an Omarchy installation, compatible widgets share Omarchy's data and settings. On other KDE Plasma installations, Agents uses bundled collectors and KDE desktop helpers. Omarchy Update requires Omarchy. Widgets is an independent project inspired in part by Omarchy.
 
@@ -24,7 +24,7 @@ A live dashboard for your whole computer. The tray shrew's whiskers track CPU an
 
 ![Shrew dashboard showing a computer summary, usage charts, disk activity, network traffic, and temperature](docs/screenshots/shrew-overview.png)
 
-[More Shrew screenshots](docs/screenshots/README.md)
+[Screenshot gallery](docs/screenshots/README.md) · [Power](docs/screenshots/README.md#power) · [Tailscale](docs/screenshots/README.md#tailscale) · [Agents](docs/screenshots/README.md#agents)
 
 ### Agents
 

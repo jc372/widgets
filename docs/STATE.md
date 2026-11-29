@@ -264,7 +264,8 @@ As of: 2026-11-27
   Update, and Shrew extensions for GNOME Shell 51. Each uses a copy of the
   existing backend. Shrew opens the shared Qt Quick dashboard in a standalone
   PySide6 application.
-- Fedora ARM64 / GNOME Shell 51.1 verified all five extensions load. Agents
+- Fedora 45 ARM64 / GNOME Shell 51.1 verified all five release ZIPs install
+  with `gnome-extensions` and load in the Wayland session. Agents
   usage and Add, Power history, Tailscale peers, and the Omarchy Update list
   rendered against synthetic data. The VM verified the empty Agents backend,
   GNOME Console launching, and live Shrew preview and dashboard. Plasma

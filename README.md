@@ -1,8 +1,8 @@
 # Widgets
 
-**Desktop widgets for KDE Plasma 6.** Add live system details, battery controls, AI agent usage, and network tools to the Plasma system tray or panel.
+**Desktop widgets for KDE Plasma 6 and GNOME Shell.** Add live system details, battery controls, AI agent usage, and network tools to your desktop panel.
 
-[Downloads](#downloads) · [Installation](#install-on-kde-plasma) · [Widgets](#whats-included)
+[Downloads](#downloads) · [Install on KDE Plasma](#install-on-kde-plasma) · [Install on GNOME Shell](#install-on-gnome-shell) · [Widgets](#whats-included)
 
 ## KDE Plasma compatibility
 
@@ -18,7 +18,17 @@ Confirmed on the ASUS Zenbook A16 with Snapdragon X2 Elite, on CachyOS (KWin Way
 
 On an Omarchy installation, compatible widgets share Omarchy's data and settings. On other KDE Plasma installations, Agents uses bundled collectors and KDE desktop helpers. Omarchy Update requires Omarchy and is only offered there. Widgets is an independent project inspired in part by Omarchy.
 
+## GNOME Shell compatibility
+
+| Tested environment | GNOME Shell version | Package test |
+| --- | --- | --- |
+| Fedora 45, ARM64, Wayland (QEMU/KVM) | 51.1 | All five ZIPs installed and loaded using `gnome-extensions` |
+
+The GNOME release targets Shell 51. [GNOME features and requirements](gnome/README.md)
+
 ## What's included
+
+The screenshots and detailed feature descriptions below are for KDE Plasma. See the GNOME guide for current feature coverage.
 
 ### Shrew
 
@@ -104,29 +114,38 @@ isn't installed, because they have their own updater (Discover on KDE).
 
 ## Downloads
 
-[Download the installer bundle](https://github.com/jc372/widgets/releases/download/2026.11.28/widgets-installer.tar.gz) to choose and install multiple widgets for your user. It works from a KDE Plasma 6 session, including Bazzite KDE.
-
-### Individual Plasma widgets
-
-| Widget | Download |
+| Desktop | Download |
 | --- | --- |
-| Agents 1.2.1 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/agents-1.2.1.plasmoid) |
-| Shrew 1.9.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/monitor-1.9.0.plasmoid) |
-| Power 1.2.3 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/power-1.2.3.plasmoid) |
-| Tailscale 1.2.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/tailscale-1.2.0.plasmoid) |
-| Omarchy Update 1.1.0 | [Download .plasmoid](https://github.com/jc372/widgets/releases/download/2026.11.28/update-1.1.0.plasmoid) |
+| KDE Plasma 6 | [Installer bundle](https://github.com/jc372/widgets/releases/download/2026.11.28/widgets-installer.tar.gz) |
+| GNOME Shell 51 (preview) | [GNOME extension ZIPs](#gnome-extension-zips) |
 
-### Native packages
+### GNOME extension ZIPs
 
-| Distribution | Shrew only | Widget collection |
-| --- | --- | --- |
-| Arch, CachyOS, Omarchy | [.pkg.tar.zst](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew-2026.11.28-1-any.pkg.tar.zst) | [.pkg.tar.zst](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets-2026.11.28-1-any.pkg.tar.zst) |
-| Debian-based Plasma 6 | [.deb](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew_2026.11.28-1_all.deb) | [.deb](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets_2026.11.28-1_all.deb) |
-| Fedora 44 KDE | [.rpm](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-shrew-2026.11.28-1.noarch.rpm) | [.rpm](https://github.com/jc372/widgets/releases/download/2026.11.28/jc372-widgets-2026.11.28-1.noarch.rpm) |
+Choose the ZIPs for the widgets you want from the Assets section of a
+[release that includes GNOME packages](https://github.com/jc372/widgets/releases).
 
-The native collection includes Agents, Shrew, Power, and Tailscale. Omarchy Update is available as an individual widget and through the installer bundle on Omarchy.
+| Widget | File |
+| --- | --- |
+| Agents | `agents@jc372.github.io.shell-extension.zip` |
+| Power | `power@jc372.github.io.shell-extension.zip` |
+| Tailscale | `tailscale@jc372.github.io.shell-extension.zip` |
+| Omarchy Update | `update@jc372.github.io.shell-extension.zip` |
+| Shrew | `monitor@jc372.github.io.shell-extension.zip` |
 
-See [native install commands](docs/PACKAGING.md) or [all releases](https://github.com/jc372/widgets/releases).
+From a source checkout, `./scripts/package-gnome.sh` builds these same ZIPs in `dist/`.
+
+## Install on GNOME Shell
+
+Download the ZIP for each extension you want. From a terminal in your GNOME session, run:
+
+```sh
+gnome-extensions install ./agents@jc372.github.io.shell-extension.zip
+```
+
+Log out and back in, then enable the widget in the **Extensions** app or run
+`gnome-extensions enable agents@jc372.github.io`. For upgrades, use
+`gnome-extensions install --force` with the new ZIP and log out and back in.
+See the [GNOME guide](gnome/README.md) for dependencies and feature coverage.
 
 ## Install on KDE Plasma
 
@@ -151,16 +170,6 @@ On a first run, available widgets are selected by default except Shrew, which yo
 - Without a terminal, the default selection includes the first-install defaults and already-installed widgets.
 
 To manage visibility, right-click the tray arrow and open **Configure System Tray → Entries**.
-
-### Individual widget
-
-Download the desired `.plasmoid`. Right-click the Plasma panel → **Add Widgets → Get New → Install Widget From Local File**, then select the download. Add it from the widget picker or enable it in the system tray. From a terminal:
-
-```sh
-kpackagetool6 -t Plasma/Applet -i <file>.plasmoid
-```
-
-Use the bundle if you want the installer to register Shrew's custom KWin taskbar icon. To uninstall, remove the widget from the panel or tray, then run `kpackagetool6 -t Plasma/Applet -r com.github.jc372.<id>`.
 
 ## Hiding Plasma's own battery icon
 

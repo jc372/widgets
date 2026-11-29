@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Adapter for systems where GNOME Console is the installed terminal.
+if command -v xdg-terminal-exec >/dev/null || ! command -v kgx >/dev/null; then
+    exec "$(dirname -- "$0")/terminal-run-fallback" "$@"
+fi
+exec setsid -f kgx -- "$@" </dev/null >/dev/null 2>&1

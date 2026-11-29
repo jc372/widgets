@@ -1,0 +1,9 @@
+{
+  "uuid": "monitor@jc372.github.io",
+  "name": "Shrew",
+  "description": "System monitor and dashboard launcher.",
+  "shell-version": [
+    "51"
+  ],
+  "version": 1
+}

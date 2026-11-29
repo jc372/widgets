@@ -1,0 +1,20 @@
+.agents-popup { width: 400px; spacing: 12px; }
+.agents-header { spacing: 6px; }
+.agents-name { font-weight: bold; }
+.agents-secondary { color: st-transparentize(-st-foreground-color, 0.3); font-size: 0.9em; }
+.agents-button { padding: 5px; }
+.agents-scroll { max-height: 385px; }
+.agents-list { spacing: 12px; }
+.agents-row { spacing: 4px; }
+.agents-row-header, .agents-limit { spacing: 6px; }
+.agents-details { padding-left: 28px; spacing: 4px; }
+.agents-limit { font-size: 0.9em; }
+.agents-limit-name { width: 90px; }
+.agents-percent { width: 32px; text-align: right; }
+.agents-reset { width: 54px; text-align: right; }
+.agents-meter { height: 5px; background-color: st-transparentize(-st-foreground-color, 0.85); border-radius: 3px; }
+.agents-meter-fill { background-color: -st-accent-color; border-radius: 3px; }
+.agents-meter-fill.medium { background-color: #e5a50a; }
+.agents-meter-fill.high, .agents-attention { color: #ff7b63; }
+.agents-meter-fill.high { background-color: #ed333b; }
+.agents-tile { width: 112px; padding: 8px 4px; }

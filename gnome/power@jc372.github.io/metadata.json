@@ -1,0 +1,9 @@
+{
+  "uuid": "power@jc372.github.io",
+  "name": "Power",
+  "description": "Battery history and power profiles.",
+  "shell-version": [
+    "51"
+  ],
+  "version": 1
+}

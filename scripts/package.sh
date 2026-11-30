@@ -22,7 +22,7 @@ done
 if (($# == 0)); then
   bundle="$PWD/dist/widgets-installer.tar.gz"
   # User-facing files only: docs/STATE.md is the maintainers' development log and stays out.
-  git ls-files -- README.md LICENSE docs/PACKAGING.md docs/screenshots scripts/install.sh plasmoids |
+  git ls-files -- README.md LICENSE docs/PACKAGING.md docs/screenshots scripts/install.sh plasmoids wallpapers |
     tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$bundle" --transform 's,^,widgets-installer/,' -T -
   echo "$bundle"
 fi

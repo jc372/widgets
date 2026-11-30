@@ -17,8 +17,9 @@
 # Without a terminal (piped, or run by another script) it installs the default set: every widget
 # this machine can run, except the ones marked off by default ("X-JC372-DefaultOff": "true") that
 # aren't installed yet. Name them, or pass --all, to get those too.
-# Needs only Plasma 6 (kpackagetool6, plasmashell) and jq. Everything goes in
-# ~/.local/share/plasma/plasmoids, so it also works on read-only systems such as Bazzite.
+# Needs only Plasma 6 (kpackagetool6, plasmashell) and jq. Widgets install to ~/.local/share/plasma/plasmoids
+# and the lock-screen wallpapers in wallpapers/ to ~/.local/share/plasma/wallpapers, so it also works on
+# read-only systems such as Bazzite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,7 +31,7 @@ for a in "$@"; do
     --panel) place=panel ;;
     --all|-a|-y) all=true ;;
     --list|-l) list_only=true ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     -*) echo "install.sh: unknown option $a (see --help)" >&2; exit 1 ;;
     *) args+=("$a") ;;
   esac
@@ -40,21 +41,36 @@ for cmd in kpackagetool6 jq; do
   command -v $cmd >/dev/null || { echo "install.sh: $cmd is missing (Plasma 6 and jq are required)" >&2; exit 1; }
 done
 
-dest="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids"
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
 
-# What's on offer: every folder in plasmoids/, numbered in that order. A widget that needs
-# something this machine doesn't have (Tailscale needs tailscale) is listed but can't be picked;
-# one that only makes sense on Omarchy (it needs an omarchy-* command) isn't offered at all
-# where Omarchy isn't installed.
-all_names=()
-for name in $(ls plasmoids); do
-  requires=$(jq -r '."X-JC372-Requires" // empty' "plasmoids/$name/metadata.json")
+package_destination() {
+  case $1 in
+    Plasma/Applet) printf '%s/plasma/plasmoids\n' "$data_home" ;;
+    Plasma/Wallpaper) printf '%s/plasma/wallpapers\n' "$data_home" ;;
+    *) echo "install.sh: unsupported package type $1" >&2; return 1 ;;
+  esac
+}
+
+# What's on offer: every folder in plasmoids/, then every folder in wallpapers/, numbered in that order.
+# One that needs something this machine doesn't have (Tailscale needs tailscale) is listed but can't be
+# picked; one that only makes sense on Omarchy (it needs an omarchy-* command) isn't offered at all where
+# Omarchy isn't installed.
+all_names=() dirs=()
+declare -A dirs_by_name=()
+for dir in plasmoids/* wallpapers/*; do
+  [[ -d $dir ]] || continue
+  name=${dir##*/}
+  dirs_by_name["$name"]=${dirs_by_name[$name]:-$dir}
+  requires=$(jq -r '."X-JC372-Requires" // empty' "$dir/metadata.json")
   [[ $requires == omarchy-* ]] && ! command -v "$requires" >/dev/null && continue
   all_names+=("$name")
+  dirs+=("$dir")
 done
 title=() desc=() status=() ok=() installed=() default_off=()
-for name in "${all_names[@]}"; do
-  m=plasmoids/$name/metadata.json
+for dir in "${dirs[@]}"; do
+  m=$dir/metadata.json
+  type=$(jq -r .KPackageStructure "$m")
+  dest=$(package_destination "$type")
   id=$(jq -r .KPlugin.Id "$m") version=$(jq -r .KPlugin.Version "$m")
   title+=("$(jq -r .KPlugin.Name "$m")")
   desc+=("$(jq -r '.KPlugin.Description // ""' "$m")")
@@ -122,31 +138,35 @@ pick() {
     esac
   done
   printf '\e[?25h' >&3; trap - EXIT
-  names=()
-  for i in "${!all_names[@]}"; do ((checked[i])) && names+=("${all_names[i]}"); done
-  ((${#names[@]})) || { echo "Nothing selected, nothing installed."; exit 0; }
+  selected_dirs=()
+  for i in "${!dirs[@]}"; do ((checked[i])) && selected_dirs+=("${dirs[i]}") || true; done
+  ((${#selected_dirs[@]})) || { echo "Nothing selected, nothing installed."; exit 0; }
 }
 
-names=()
+selected_dirs=()
 if ((${#args[@]})); then
   for a in "${args[@]}"; do   # a name, or its number from the list
-    if [[ $a =~ ^[0-9]+$ ]] && ((a >= 1 && a <= ${#all_names[@]})); then names+=("${all_names[a - 1]}"); else names+=("$a"); fi
+    if [[ $a =~ ^[0-9]+$ ]] && ((10#$a >= 1 && 10#$a <= ${#dirs[@]})); then
+      selected_dirs+=("${dirs[10#$a - 1]}")
+    elif [[ -n $a && -n ${dirs_by_name[$a]:-} ]]; then
+      selected_dirs+=("${dirs_by_name[$a]}")
+    else
+      echo "install.sh: no widget named $a" >&2
+      exit 1
+    fi
   done
 elif $all; then
-  names=("${all_names[@]}")
+  selected_dirs=("${dirs[@]}")
 elif [[ -t 0 && -t 1 ]]; then
   pick
 else
-  for i in "${!all_names[@]}"; do
-    ((installed[i] || !default_off[i])) && names+=("${all_names[i]}") || true
+  for i in "${!dirs[@]}"; do
+    ((installed[i] || !default_off[i])) && selected_dirs+=("${dirs[i]}") || true
   done
 fi
 
-mkdir -p "$dest"
-ids=()
-for name in "${names[@]}"; do
-  dir="plasmoids/$name"
-  [[ -f $dir/metadata.json ]] || { echo "install.sh: no widget named $name" >&2; exit 1; }
+ids=() wallpaper_titles=()
+for dir in "${selected_dirs[@]}"; do
   id=$(jq -r .KPlugin.Id "$dir/metadata.json")
   # A widget that needs something this machine doesn't have (System update needs Omarchy) is skipped.
   requires=$(jq -r '."X-JC372-Requires" // empty' "$dir/metadata.json")
@@ -158,10 +178,12 @@ for name in "${names[@]}"; do
     fi
     continue
   fi
-  ids+=("$id")
+  type=$(jq -r .KPackageStructure "$dir/metadata.json")
+  dest=$(package_destination "$type")
+  mkdir -p "$dest"
   if $link; then
     if [[ -e $dest/$id && ! -L $dest/$id ]]; then
-      echo "$dest/$id is an installed copy; remove it first: kpackagetool6 -t Plasma/Applet -r $id" >&2
+      echo "$dest/$id is an installed copy; remove it first: kpackagetool6 -t $type -r $id" >&2
       exit 1
     fi
     ln -sfn "$PWD/$dir" "$dest/$id"
@@ -170,13 +192,25 @@ for name in "${names[@]}"; do
     echo "$dest/$id is a dev symlink; remove it first to install a copy" >&2
     exit 1
   elif [[ -d $dest/$id ]]; then
-    kpackagetool6 -t Plasma/Applet -u "$dir" >/dev/null && echo "upgraded   $id $(jq -r .KPlugin.Version "$dir/metadata.json")"
+    kpackagetool6 -t "$type" -u "$dir" >/dev/null || { echo "failed     $id (kpackagetool6 -u)" >&2; continue; }
+    echo "upgraded   $id $(jq -r .KPlugin.Version "$dir/metadata.json")"
   else
-    kpackagetool6 -t Plasma/Applet -i "$dir" >/dev/null && echo "installed  $id $(jq -r .KPlugin.Version "$dir/metadata.json")"
+    kpackagetool6 -t "$type" -i "$dir" >/dev/null || { echo "failed     $id (kpackagetool6 -i)" >&2; continue; }
+    echo "installed  $id $(jq -r .KPlugin.Version "$dir/metadata.json")"
   fi
+  case $type in
+    Plasma/Applet) ids+=("$id") ;;
+    Plasma/Wallpaper) wallpaper_titles+=("$(jq -r .KPlugin.Name "$dir/metadata.json")") ;;
+  esac
 done
 
-((${#ids[@]})) || { echo "Nothing to install."; exit 0; }
+for wallpaper_title in "${wallpaper_titles[@]}"; do
+  printf '%s: select it in System Settings → Screen Locking → Appearance.\n' "$wallpaper_title"
+done
+if ((${#ids[@]} == 0)); then
+  ((${#wallpaper_titles[@]})) || echo "Nothing to install."
+  exit 0
+fi
 
 # A widget that opens its own window (System Monitor's dashboard) belongs to plasmashell, so the
 # taskbar would show Plasma's icon for it. Its metadata can name the window and an icon:
@@ -184,7 +218,6 @@ done
 # Then the icon is installed as <id>, a hidden desktop entry <id>.desktop uses it, and a KWin rule
 # (stored under the widget's id, so re-runs update it) gives plasmashell's window with that exact
 # title that desktop entry, and so the icon.
-data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
 window_rules=false
 for id in "${ids[@]}"; do
   dir=$(grep -l "\"$id\"" plasmoids/*/metadata.json | head -1 | xargs dirname)

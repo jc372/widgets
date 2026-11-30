@@ -16,5 +16,6 @@
         "License": "MIT",
         "Version": "2.0.0"
     },
-    "X-KDE-ParentApp": "org.kde.plasmashell"
+    "X-KDE-ParentApp": "org.kde.plasmashell",
+    "X-JC372-DefaultOff": "true"
 }

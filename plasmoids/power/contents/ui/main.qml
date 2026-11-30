@@ -68,5 +68,12 @@ PlasmoidItem {
         }
     }
 
-    fullRepresentation: power.page
+    // A Loader creates the page in PowerPanel's own scope, so its `root` is the panel and not this
+    // PlasmoidItem (assigning power.page directly makes Plasma create it here). Same as Agents.
+    fullRepresentation: Loader {
+        sourceComponent: power.page
+        Layout.preferredWidth: item ? item.Layout.preferredWidth : 0
+        Layout.preferredHeight: item ? item.Layout.preferredHeight : 0
+        Layout.minimumHeight: item ? item.Layout.minimumHeight : 0
+    }
 }

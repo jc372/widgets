@@ -8,7 +8,9 @@ As of: 2026-11-27
   `wallpapers/pixel-voyage/`. Its 96-second loop includes a synchronized constellation barrage, a rotating
   Earth fracture, galaxy bursts, and a starship jump to warp. On Bazzite 45 with Plasma 6.8.3, a clean per-user
   install preserved all nine runtime files. Offscreen Qt verified the Earth split, galaxy bursts, and starship
-  sequences. Live lock-screen interaction remains unverified.
+  sequences. Version 2.0.0 adds the Word setting (empty shows the OS name and the time); it ran in
+  `kscreenlocker_greet --testing` on CachyOS with Plasma 6.8.3 for three minutes with no QML errors.
+  Unlocking from a real lock is still to be checked.
 
 - **agents 1.0.0** loads in plasmawindowed and in the panel with no QML errors (Plasma 6.8.0, Omarchy, aarch64).
   - Shows usage meters and reset countdowns from Omarchy's records, with today's tokens, prompts and sessions.

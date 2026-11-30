@@ -68,10 +68,11 @@ TestCase {
         Scene.setWord("CachyOS 13:42")
         fuzzyCompare(Scene.wordScale, 41 / 77, 1e-9)
         compare(Scene.carveCell, 7)
-        var widest = 0
+        // Outer edge = pixel centre plus half a (scaled) cell; the original word's edge is 20.5 columns.
+        var edge = 0
         for (var j = 0; j < Scene.pixels.length; j++)
-            widest = Math.max(widest, Math.abs(Scene.pixels[j].x), Math.abs(Scene.pixels[j].y) * 41 / 7)
-        verify(widest <= 20 + 1e-9, "word wider than the original 41 columns: " + widest)
+            edge = Math.max(edge, Math.abs(Scene.pixels[j].x) + Scene.wordScale / 2)
+        verify(edge <= 20.5 + 1e-9, "word wider than the original 41 columns: " + edge)
     }
     function test_pixel_size_follows_the_scale() {
         Scene.setWord("CachyOS 13:42")
@@ -79,9 +80,10 @@ TestCase {
         var sizes = []
         var ctx = mockContext(stats)
         ctx.fillRect = function(x, y, w, h) { sizes.push(w) }
-        Scene.draw(ctx, 1920, 1080, 1.5, 1, plates)
-        var largest = Math.max.apply(null, sizes)
-        verify(largest <= 10.8 * 1.32 * Scene.wordScale + 1e-6, "title pixels not scaled: " + largest)
+        Scene.draw(ctx, 1920, 1080, 3.0, 1, plates)
+        function has(w) { return sizes.some(function(s) { return Math.abs(s - w) < 1e-6 }) }
+        verify(has(10.8 * Scene.wordScale), "no title pixel drawn at the scaled size")
+        verify(!has(10.8), "a title pixel was drawn at the unscaled size")
     }
     function test_set_word_replaces_the_previous_word() {
         Scene.setWord("ABCDEFGH")

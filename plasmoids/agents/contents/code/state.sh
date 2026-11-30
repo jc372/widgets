@@ -6,10 +6,13 @@
 #   apps     provider -> desktop entry id, for installed desktop apps
 source "$(dirname "$0")/env.sh"
 dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/agents/usage"
-# jq prints [] and then fails when the glob matches nothing, so only the first line is
-# taken; the fallback is for a jq that printed nothing at all.
-records=$(jq -cs '[.[] | select(.ready == true)]' "$dir"/*.json 2>/dev/null | head -1)
-[[ -n $records ]] || records='[]'
+shopt -s nullglob
+usage_files=("$dir"/*.json)
+records='[]'
+if (( ${#usage_files[@]} )); then
+  # A failed read must not look like a successful read with every account gone.
+  records=$(jq -cs '[.[] | select(.ready == true)]' "${usage_files[@]}") || exit 1
+fi
 default=$(omarchy-default-agent 2>/dev/null)
 checks=$(omarchy-agent-account-add --check 2>/dev/null | jq -Rn '[inputs | split(" ") | {(.[0]): .[1]}] | add // {}')
 
@@ -17,7 +20,6 @@ declare -A app=([agy]=antigravity [claude]=com.anthropic.Claude [codex]=chatgpt 
                 [grok]=grok-bot [grokbot]=grok-bot [hermes]=hermes-desktop [opencode]=ai.opencode.desktop)
 IFS=: read -ra dirs <<<"${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 apps='{}'
-shopt -s nullglob
 for p in "${!app[@]}"; do
   want=${app[$p],,}
   for d in "${dirs[@]}"; do

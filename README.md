@@ -13,8 +13,11 @@
 | CachyOS, Legion 82RG laptop with Radeon 680M + NVIDIA RTX 3070 Ti (x86-64), native package | 6.8.3 |
 | Fedora 44 KDE (x86-64), native package | 6.8.3 |
 | Debian 13 KDE (x86-64), native package | 6.3.6 |
+| Bazzite 45 KDE (Kinoite, x86-64), package inspection | 6.8.3 |
 
 Confirmed on the ASUS Zenbook A16 with Snapdragon X2 Elite, on CachyOS (KWin Wayland) with the per-user installer bundle and with the native Arch package, on Fedora 44 KDE with the native RPM, and on Debian 13 KDE with the native .deb. Shrew reads both adapters on dual-GPU machines: Intel + NVIDIA on the CachyOS desktop and Radeon 680M + NVIDIA RTX 3070 Ti on the Legion laptop, each with live load, clock, temperature, power and VRAM. See the [test notes](docs/STATE.md#tested-on) for feature coverage.
+
+On Bazzite 45 KDE (Kinoite), Plasma 6.8.3, the Shrew `2026.11.28-1` Arch archive and its metadata were readable. The `pacman -U` test could not run because the host had no `pacman` and no Arch test environment was available. Installation with pacman remains unverified. For a per-user Plasma install on Bazzite, see the [installer bundle](#installer-bundle).
 
 On an Omarchy installation, compatible widgets share Omarchy's data and settings. On other KDE Plasma installations, Agents uses bundled collectors and KDE desktop helpers. Omarchy Update requires Omarchy and is only offered there. Widgets is an independent project inspired in part by Omarchy.
 
@@ -112,6 +115,16 @@ Omarchy's update indicator: it checks with `omarchy-update-available` every 6 ho
 updates are waiting, and its popup lists them and runs `omarchy-update` in Omarchy's terminal. On other distros it
 isn't installed, because they have their own updater (Discover on KDE).
 
+### Quick Wheel
+
+Press **F7** to open six desktop controls for battery, volume, Wi-Fi, Bluetooth, AI agents, and keyboard layout. Select a sector with the mouse, keys **1–6**, or the arrow keys and **Enter**. Press **Esc** to go back or close the wheel.
+
+From the repository checkout, run `./scripts/install.sh agents power wheel` to install the wheel and its shared Agents and Power pages. If F7 is already in use, configure the widget shortcut in Plasma.
+
+### Codex Bar
+
+Codex Bar is a desktop prompt that runs separately from Plasma's widget installer. It uses the Codex CLI and can access the screen through KDE's desktop portal for requests that need it. See the [Codex Bar setup](codex-bar/README.md).
+
 ## Downloads
 
 | Desktop | Download |
@@ -161,7 +174,7 @@ cd widgets-installer
 
 The checklist reads each widget's name, description, version, and requirements from its metadata. Use **↑/↓** or **j/k** to move, **Space** or a number to toggle, **a** for all available widgets, **n** for none, **Enter** to install, or **q** to quit. Entries with a missing required command are disabled.
 
-On a first run, available widgets are selected by default except Shrew, which you can tick. On later interactive runs, installed widgets are preselected. Unticking an installed widget leaves it installed. The installer applies changes for your user, enables the selected widgets in the system tray, and reloads Plasma once. Re-running it from a newer bundle upgrades the selected widgets and keeps your tray visibility preferences.
+On a first run, available widgets are selected by default except Shrew and Quick Wheel, which you can tick. On later interactive runs, installed widgets are preselected. Unticking an installed widget leaves it installed. The installer applies changes for your user, enables the selected widgets in the system tray, and reloads Plasma once. Re-running it from a newer bundle upgrades the selected widgets and keeps your tray visibility preferences.
 
 - `./scripts/install.sh --list` shows all widgets and their availability.
 - `./scripts/install.sh monitor power` installs Shrew and Power directly. Use the widget names in parentheses from `--list`.

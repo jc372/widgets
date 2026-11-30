@@ -217,6 +217,11 @@ As of: 2026-11-27
 | Legion 82RG (Radeon 680M + NVIDIA RTX 3070 Ti) | CachyOS, KWin Wayland | x86_64 | 6.8.3 | no | native package (`pacman -U`) installs cleanly. GPU page reads both adapters: amdgpu 680M (load, 2200 MHz, 38 °C, 10.1 W) and RTX 3070 Ti (load, clock, 34 °C, 10.3 W, 8 GB VRAM) | installs | installs | installs | n/a |
 | widgettest-fed (VM) | Fedora 44 KDE | x86_64 | 6.8.3 | no | native RPM installs to `/usr/share/plasma/plasmoids`, icon and desktop entry present | in package | in package | in package | n/a |
 | widgettest-deb (VM) | Debian 13 KDE | x86_64 | 6.3.6 | no | native `.deb` installs with `apt`, four plasmoids in `/usr/share/plasma/plasmoids`; collector returns cores, processes, uptime and the virtio GPU | in package | in package | in package | n/a |
+| Bazzite KDE test machine | Bazzite 45 (Kinoite) | x86_64 | 6.8.3 | no | Arch package metadata and files readable, pacman install unverified | | | | n/a |
+
+On Bazzite 45 KDE, the Shrew `2026.11.28-1` Arch package metadata and file list were readable. The host had no `pacman` and no Arch test environment was available, so package installation remains unverified.
+
+Quick Wheel 1.2.1 uses the shared pages from Agents 1.3.1 (merged with main's 1.2.1 launch fixes as 1.3.2 on 2026-11-30) and Power 1.3.0. Codex Bar is a separate GTK utility.
 
 ## In flight
 

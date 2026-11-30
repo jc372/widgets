@@ -1,0 +1,23 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "jc372"
+      }
+    ],
+    "Category": "System Information",
+    "Description": "A game-style quick control wheel for battery, audio, network, agents and keyboard layout",
+    "Icon": "applications-games",
+    "Id": "com.github.jc372.wheel",
+    "License": "MIT",
+    "Name": "Quick Wheel",
+    "Version": "1.2.1",
+    "BugReportUrl": "https://github.com/jc372/widgets/issues",
+    "Website": "https://github.com/jc372/widgets"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-NotificationArea": "true",
+  "X-Plasma-NotificationAreaCategory": "SystemServices",
+  "X-JC372-DefaultOff": "true"
+}

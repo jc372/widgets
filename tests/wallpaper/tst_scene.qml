@@ -59,13 +59,29 @@ TestCase {
         compare(drawAll("Fedora 21:07", 800, 1280).bad, 0)
         compare(drawAll("Fedora 21:07", 1366, 768).bad, 0)
     }
-    function test_carving_cell_scales_with_the_word() {
+    function test_long_words_are_scaled_into_the_original_width() {
         Scene.setWord("Bazzite")
+        compare(Scene.wordScale, 1)
         compare(Scene.carveCell, 7)
+        for (var i = 0; i < Scene.pixels.length; i++)
+            compare(Scene.pixels[i].x, Math.round(Scene.pixels[i].x))
         Scene.setWord("CachyOS 13:42")
-        fuzzyCompare(Scene.carveCell, 7 * 41 / 77, 1e-9)
-        Scene.setWord("Hi")
+        fuzzyCompare(Scene.wordScale, 41 / 77, 1e-9)
         compare(Scene.carveCell, 7)
+        var widest = 0
+        for (var j = 0; j < Scene.pixels.length; j++)
+            widest = Math.max(widest, Math.abs(Scene.pixels[j].x), Math.abs(Scene.pixels[j].y) * 41 / 7)
+        verify(widest <= 20 + 1e-9, "word wider than the original 41 columns: " + widest)
+    }
+    function test_pixel_size_follows_the_scale() {
+        Scene.setWord("CachyOS 13:42")
+        var stats = { calls: 0, bad: 0 }
+        var sizes = []
+        var ctx = mockContext(stats)
+        ctx.fillRect = function(x, y, w, h) { sizes.push(w) }
+        Scene.draw(ctx, 1920, 1080, 1.5, 1, plates)
+        var largest = Math.max.apply(null, sizes)
+        verify(largest <= 10.8 * 1.32 * Scene.wordScale + 1e-6, "title pixels not scaled: " + largest)
     }
     function test_set_word_replaces_the_previous_word() {
         Scene.setWord("ABCDEFGH")

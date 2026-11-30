@@ -102,6 +102,9 @@ TestCase {
     }
     function test_unsupported_characters_are_dropped() {
         compare(Wordmark.layout("A€B").pixels.map(key), Wordmark.layout("AB").pixels.map(key))
+        // a dropped character must not leave a space at either end (the word would sit off centre)
+        compare(Wordmark.layout("A €").pixels.map(key), Wordmark.layout("A").pixels.map(key))
+        compare(Wordmark.layout("€ A").pixels.map(key), Wordmark.layout("A").pixels.map(key))
     }
     function test_trims_and_caps_length() {
         compare(Wordmark.layout("  Arch  ").pixels.map(key), Wordmark.layout("Arch").pixels.map(key))

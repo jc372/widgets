@@ -1,6 +1,6 @@
 #!/bin/bash
-# Publish a GitHub release with individual .plasmoids and an installer bundle, and notes that say what each
-# one does and how to install it. Widgets keep their own versions; the release tag is the date.
+# Publish a GitHub release with Plasma packages and GNOME Shell extension ZIPs.
+# Widgets keep their own versions; the release tag is the date.
 #
 #   scripts/release.sh                  a pre-release tagged with today's date (YYYY.MM.DD)
 #   scripts/release.sh --final [tag]    a normal release
@@ -29,6 +29,9 @@ git fetch -q
 
 artifacts=$(scripts/package.sh)
 mapfile -t files <<<"$artifacts"
+gnome_artifacts=$(scripts/package-gnome.sh)
+mapfile -t gnome_files <<<"$gnome_artifacts"
+files+=("${gnome_files[@]}")
 if [[ -n $native_dir ]]; then
   shopt -s nullglob
   for spec in 'jc372-widgets:all' 'jc372-shrew:shrew'; do
@@ -53,6 +56,8 @@ if [[ -n $native_dir ]]; then
 fi
 notes=$(mktemp); trap 'rm -f "$notes"' EXIT
 {
+  echo "## KDE Plasma"
+  echo
   echo "Download only the widgets you want. Each \`.plasmoid\` installs on its own:"
   echo "right-click the panel → Add Widgets… → Get New → Install Widget From Local File, or"
   echo "\`kpackagetool6 -t Plasma/Applet -i <file>.plasmoid\`."
@@ -73,6 +78,19 @@ notes=$(mktemp); trap 'rm -f "$notes"' EXIT
     m=plasmoids/$name/metadata.json
     req=$(jq -r '."X-JC372-Requires" // empty' "$m")
     echo "| $(jq -r .KPlugin.Name "$m") | $(jq -r .KPlugin.Version "$m") | $(jq -r .KPlugin.Description "$m")${req:+ (needs \`$req\`)} | \`$(basename "$f")\` |"
+  done
+  echo
+  echo "## GNOME Shell"
+  echo
+  echo 'Download one `.shell-extension.zip` per widget and run `gnome-extensions install <file>.shell-extension.zip`.'
+  echo 'Log out and back in, then enable it in the GNOME Extensions app. Tested on GNOME Shell 51.1.'
+  echo
+  echo "| Widget | Version | Download |"
+  echo "|---|---|---|"
+  for f in "${gnome_files[@]}"; do
+    archive=$(basename "$f")
+    m="gnome/${archive%.shell-extension.zip}/metadata.json"
+    echo "| $(jq -r .name "$m") | $(jq -r .version "$m") | \`$archive\` |"
   done
 } >"$notes"
 

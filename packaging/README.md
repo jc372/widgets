@@ -1,5 +1,7 @@
 # Maintainer packaging reference
 
+The distro build instructions below are for maintainers. For desktop downloads, see the [Plasma installer and GNOME ZIPs](../README.md#downloads).
+
 ## Building release files
 
 Use the same release tag and clean source checkout for every build. Run these on the relevant builder with Bash, GNU tar, gzip and `jq`. Arch also needs `makepkg` and `fakeroot`, Debian needs `dpkg-deb`, and Fedora needs `rpmbuild`.

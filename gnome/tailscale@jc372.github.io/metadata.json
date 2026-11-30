@@ -1,0 +1,9 @@
+{
+  "uuid": "tailscale@jc372.github.io",
+  "name": "Tailscale",
+  "description": "Tailnet status, machines, and controls.",
+  "shell-version": [
+    "51"
+  ],
+  "version": 1
+}

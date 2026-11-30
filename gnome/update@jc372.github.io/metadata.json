@@ -1,0 +1,9 @@
+{
+  "uuid": "update@jc372.github.io",
+  "name": "Omarchy Update",
+  "description": "Updates available from Omarchy.",
+  "shell-version": [
+    "51"
+  ],
+  "version": 1
+}

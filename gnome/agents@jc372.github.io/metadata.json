@@ -1,0 +1,7 @@
+{
+  "uuid": "agents@jc372.github.io",
+  "name": "Agents",
+  "description": "Agent usage, limits, and terminal launchers.",
+  "shell-version": ["51"],
+  "version": 1
+}

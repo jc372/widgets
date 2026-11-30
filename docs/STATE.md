@@ -257,3 +257,20 @@ As of: 2026-11-27
   the per-user installer and the Arch, Debian and Fedora packages for Shrew and the collection.
   See [the packaging reference](../packaging/README.md) for the KDE Store, AUR and binary repository routes.
   CachyOS testing was reported by jc. Its Plasma version and feature coverage are pending in the test log.
+
+## GNOME port
+
+- `gnome/install.sh` installs independent Agents, Power, Tailscale, Omarchy
+  Update, and Shrew extensions for GNOME Shell 51. Each uses a copy of the
+  existing backend. Shrew opens the shared Qt Quick dashboard in a standalone
+  PySide6 application.
+- Fedora 45 ARM64 / GNOME Shell 51.1 verified all five release ZIPs install
+  with `gnome-extensions` and load in the Wayland session. Agents
+  usage and Add, Power history, Tailscale peers, and the Omarchy Update list
+  rendered against synthetic data. The VM verified the empty Agents backend,
+  GNOME Console launching, and live Shrew preview and dashboard. Plasma
+  `scripts/check.sh` passed for all five widgets.
+- Open: full Agents account and local model actions, Power automatic profile
+  switching, Tailscale Taildrop and peer actions, and settings parity. Real
+  provider sign-in, tailnet changes, and running an Omarchy update were not
+  exercised.

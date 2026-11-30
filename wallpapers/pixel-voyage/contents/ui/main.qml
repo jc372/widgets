@@ -1,6 +1,6 @@
 import QtQuick
 import org.kde.plasma.plasmoid
-import "BazziteScene.js" as Scene
+import "Scene.js" as Scene
 
 WallpaperItem {
     accentColor: "#9eb8ff"

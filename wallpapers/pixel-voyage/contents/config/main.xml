@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+    <kcfgfile name=""/>
+    <group name="General">
+        <entry name="Word" type="String">
+            <label>Word shown in the animation; empty shows the OS name and the time</label>
+            <default></default>
+        </entry>
+    </group>
+</kcfg>

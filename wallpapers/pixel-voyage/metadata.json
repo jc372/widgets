@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ebott9066"
+            },
+            {
+                "Name": "jc372"
+            }
+        ],
+        "Id": "com.github.jc372.pixel-voyage",
+        "Name": "Pixel Voyage",
+        "Description": "A cinematic lock screen: your word, or your OS name and the time, forms a constellation, fires a star barrage and jumps to warp",
+        "Icon": "preferences-desktop-wallpaper",
+        "License": "MIT",
+        "Version": "2.0.0"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell"
+}

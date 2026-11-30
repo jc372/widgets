@@ -1,5 +1,6 @@
 .pragma library
 .import "StarshipShape.js" as Starship
+.import "Wordmark.js" as Wordmark
 
 var cycleLength = 96
 var restPhase = 86
@@ -10,15 +11,6 @@ var salvoSpacing = .94
 var shotTravel = .32
 var salvoCount = 3
 
-var glyphs = [
-    ["11110","10001","10001","11110","10001","10001","11110"],
-    ["00000","00000","01110","00001","01111","10001","01111"],
-    ["00000","00000","11111","00010","00100","01000","11111"],
-    ["00000","00000","11111","00010","00100","01000","11111"],
-    ["00100","00000","01100","00100","00100","00100","01110"],
-    ["01000","01000","11110","01000","01000","01001","00110"],
-    ["00000","00000","01110","10001","11111","10000","01111"]
-]
 var palettes = [
     ["#82f7ff", "#a1bcff", "#ddadff"],
     ["#a6ecff", "#e8acff", "#ffadd2"],
@@ -48,35 +40,21 @@ function mix(a, b, fraction) {
     return a + (b - a) * fraction
 }
 
-for (var letter = 0; letter < glyphs.length; letter++) {
-    var path = []
-    for (var row = 0; row < 7; row++) {
-        // Traverse each line in the opposite direction to the last.
-        for (var j = 0; j < 5; j++) {
-            var col = row % 2 ? 4 - j : j
-            if (glyphs[letter][row][col] !== "1")
-                continue
-            var seed = (letter * 6 + col) * 7 + row
-            var point = {
-                x: letter * 6 + col - 20, y: row - 3, letter: letter,
-                scatter: random(seed, 5), drift: random(seed, 9),
-                turn: random(seed, 13), flare: random(seed, 17)
-            }
-            path.push(point)
-            pixels.push(point)
-        }
+var wordScale = 1
+
+function setWord(text) {
+    var w = Wordmark.layout(text)
+    wordScale = w.scale
+    for (var i = 0; i < w.pixels.length; i++) {
+        w.pixels[i].x *= wordScale
+        w.pixels[i].y *= wordScale
     }
-    path[Math.floor(path.length / 2)].leader = true
-    for (var a = 0; a < path.length; a++) {
-        for (var b = a + 1; b < path.length; b++) {
-            var dx = Math.abs(path[a].x - path[b].x)
-            var dy = Math.abs(path[a].y - path[b].y)
-            if (dx <= 1 && dy <= 1)
-                links.push([path[a], path[b]])
-        }
-    }
-    carvings.push(path)
+    carvings = w.carvings
+    pixels = w.pixels
+    links = w.links
 }
+
+setWord("")
 
 for (var i = 0; i < 175; i++) {
     stars.push([random(i, 21), random(i, 22), random(i, 23), random(i, 24)])
@@ -287,11 +265,11 @@ function etchedPixel(ctx, p, strength) {
     var y = p.y * carveCell
     ctx.globalAlpha = strength
     ctx.fillStyle = "rgba(84,21,8,.87)"
-    ctx.fillRect(x - 3.45, y - 3.45, 6.9, 6.9)
+    ctx.fillRect(x - 3.45 * wordScale, y - 3.45 * wordScale, 6.9 * wordScale, 6.9 * wordScale)
     ctx.fillStyle = "rgba(255,108,31,.73)"
-    ctx.fillRect(x - 2.95, y - 2.95, 5.9, 5.9)
+    ctx.fillRect(x - 2.95 * wordScale, y - 2.95 * wordScale, 5.9 * wordScale, 5.9 * wordScale)
     ctx.fillStyle = "#fff2b8"
-    ctx.fillRect(x - 2.1, y - 2.1, 4.2, 4.2)
+    ctx.fillRect(x - 2.1 * wordScale, y - 2.1 * wordScale, 4.2 * wordScale, 4.2 * wordScale)
     ctx.globalAlpha = 1
 }
 
@@ -480,6 +458,7 @@ function fractureDebris(ctx, time, earthY, radius) {
 }
 
 function titlePixel(ctx, x, y, size, color, alpha, shine) {
+    size = size * wordScale
     ctx.globalAlpha = .2 * alpha
     ctx.fillStyle = color
     ctx.fillRect(x - size * .66, y - size * .66, size * 1.32, size * 1.32)
@@ -1011,7 +990,8 @@ function drawStarship(ctx, t, ship, image) {
 }
 
 function shipFragment(ctx, p, index, t, x, y, color, ship) {
-    var point = Starship.points[index]
+    // Longer words have more pixels than the ship has sample points; share points round-robin.
+    var point = Starship.points[index % Starship.points.length]
     var morph = smooth(60.7 + p.flare * .69, 63.92 + p.drift * .8, t)
     var alpha = 1 - smooth(63.65 + p.flare * .20, 65.45, t)
     if (alpha <= 0)
@@ -1101,7 +1081,7 @@ function draw(ctx, width, height, t, cycle, plates) {
 
     for (var j = 0; j < pixels.length; j++) {
         var p = pixels[j]
-        var color = colors[Math.min(2, Math.floor(p.letter * 3 / 7))]
+        var color = colors[Math.min(2, Math.floor(p.letter * 3 / Math.max(1, carvings.length)))]
         var homeX = p.x * 12.8
         var homeY = p.y * 12.8
         if (t < 4.1) {

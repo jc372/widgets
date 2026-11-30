@@ -4,6 +4,19 @@
 
 [Downloads](#downloads) · [Install on KDE Plasma](#install-on-kde-plasma) · [Install on GNOME Shell](#install-on-gnome-shell) · [Widgets](#whats-included)
 
+## Widgets at a glance
+
+| Widget | KDE Plasma 6 | GNOME Shell 51 | Notes |
+| --- | --- | --- | --- |
+| Shrew | Yes | Preview | GNOME dashboard needs PySide6 |
+| Agents | Yes | Preview | GNOME preview lacks account management, local models and preferences |
+| Power | Yes | Preview | GNOME preview lacks automatic profile switching |
+| Tailscale | Yes | Preview | GNOME preview lacks Taildrop |
+| Omarchy Update | Omarchy only | Preview | shows only when updates are available |
+| Quick Wheel | Yes | No | off by default |
+| Codex Bar | Yes | No | separate GTK utility for KDE Wayland |
+| Bazzite Pixels | Yes | No | lock-screen wallpaper |
+
 ## KDE Plasma compatibility
 
 | Tested environment | KDE Plasma version |
@@ -124,6 +137,22 @@ From the repository checkout, run `./scripts/install.sh agents power wheel` to i
 ### Codex Bar
 
 Codex Bar is a desktop prompt that runs separately from Plasma's widget installer. It uses the Codex CLI and can access the screen through KDE's desktop portal for requests that need it. See the [Codex Bar setup](codex-bar/README.md).
+
+Before you use it: requests that Codex routes as edits run with write access to your home folder and no per-step approval, and screen requests can make up to six clicks after the portal grants access once.
+
+### Bazzite Pixels (lock-screen wallpaper)
+
+A 96-second lock-screen animation for KDE Plasma 6. The Bazzite wordmark forms a constellation and fires a synchronized barrage across Earth. The etched planet fractures, and a black hole swallows the reformed letters. Meteor showers and galaxy bursts follow the nebula. The wordmark then becomes a retro-futuristic starship, jumps to warp, and settles beside a ringed planet and distant galaxies.
+
+Install for your user from the repository root.
+
+```sh
+kpackagetool6 --type Plasma/Wallpaper --install ./wallpapers/bazzite-pixels
+```
+
+For an existing installation, use `--upgrade` in place of `--install`. In System Settings, search for **Screen Locking**, open **Appearance**, and select **Bazzite Pixels** as the lock-screen wallpaper.
+
+The Earth, black hole, nebula, starship, and destination artwork were generated with OpenAI ImageGen. Qt Quick Canvas renders the camera motion, beams, debris, galaxy bursts, warp effect, and lettering. After five minutes of animation, the wallpaper holds the destination view.
 
 ## Downloads
 

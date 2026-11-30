@@ -4,8 +4,8 @@ As of: 2026-11-27
 
 ## Working
 
-- **Bazzite Pixels 1.5.1** is a standalone KDE Plasma 6 lock-screen wallpaper under
-  `wallpapers/bazzite-pixels/`. Its 96-second loop includes a synchronized constellation barrage, a rotating
+- **Pixel Voyage 2.0.0** is a standalone KDE Plasma 6 lock-screen wallpaper under
+  `wallpapers/pixel-voyage/`. Its 96-second loop includes a synchronized constellation barrage, a rotating
   Earth fracture, galaxy bursts, and a starship jump to warp. On Bazzite 45 with Plasma 6.8.3, a clean per-user
   install preserved all nine runtime files. Offscreen Qt verified the Earth split, galaxy bursts, and starship
   sequences. Live lock-screen interaction remains unverified.

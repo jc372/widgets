@@ -9,6 +9,7 @@ import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.plasma5support as P5Support
+import org.kde.plasma.private.batterymonitor as BatteryMonitor
 import org.kde.kirigami as Kirigami
 
 Item {
@@ -18,6 +19,10 @@ Item {
     property bool opened: false
     property bool watchPowerSource: false
     signal dismiss()
+
+    BatteryMonitor.InhibitionControl {
+        id: screenInhibition
+    }
 
     readonly property string stateScript: "'" + Qt.resolvedUrl("../code/state.sh").toString().replace("file://", "") + "'"
     readonly property string stateCmd: stateScript + " " + root.settings.historyHours
@@ -213,6 +218,17 @@ Item {
                             : root.s.onBattery ? i18n("%1 left", root.b.time) : i18n("%1 to full", root.b.time)
                     }
                 }
+            }
+
+            KeepScreenOn {
+                Layout.fillWidth: true
+                inhibition: screenInhibition
+            }
+
+            Loader {
+                Layout.fillWidth: true
+                source: "ScreenBrightness.qml"
+                visible: status === Loader.Ready && item.available
             }
 
             // Power profile switch.

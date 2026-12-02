@@ -4,6 +4,10 @@ As of: 2026-11-27
 
 ## Working
 
+- **Power 1.3.2** adds a Keep Screen On toggle and a brightness slider for the
+  built-in display. Both use Plasma's power controls. Package contents were
+  verified. Testing in a running Plasma session is pending.
+
 - **Pixel Voyage 2.0.0** is a standalone KDE Plasma 6 lock-screen wallpaper under
   `wallpapers/pixel-voyage/`. Its 96-second loop includes a synchronized constellation barrage, a rotating
   Earth fracture, galaxy bursts, and a starship jump to warp. On Bazzite 45 with Plasma 6.8.3, a clean per-user
